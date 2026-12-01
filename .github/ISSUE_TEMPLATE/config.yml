@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: "⧸📖 Read the wiki first!"
+    url: https://qof.aitji.xyz
+    about: Most questions are answered in the docs, the Settings page and the Troubleshooting page.
+  - name: "⧸🛠️ Troubleshooting!"
+    url: https://qof.aitji.xyz/w/Troubleshooting
+    about: Pack not showing up, modules not working? Try these fixes before opening an issue.
+  - name: "⧸⬇️ Download on CurseForge!"
+    url: https://curseforge.com/minecraft-bedrock/addons/quality-of-feature
+    about: Grab the latest release.

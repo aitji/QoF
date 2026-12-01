@@ -1,0 +1,89 @@
+name: "Wiki / Docs Problem"
+description: Something on [qof.aitji.xyz] is wrong, outdated, missing or broken
+title: "[wiki] "
+labels: [ "wiki" ]
+assignees:
+  - pickerth-12
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## Wiki / Docs Problem
+        Found a mistake on the wiki? Thanks! If you came from a page's **Report a problem** tab, the first two fields are already filled in.
+
+  - type: input
+    id: page
+    attributes:
+      label: "Page"
+      description: Which wiki page is this about?
+      placeholder: "e.g. Cauldron+"
+    validations:
+      required: true
+
+  - type: input
+    id: url
+    attributes:
+      label: "Link (optional)"
+      description: Address of the page
+      placeholder: "https://qof.aitji.xyz/w/..."
+    validations:
+      required: false
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: "What kind of problem?"
+      options:
+        - Wrong or outdated information
+        - Missing information
+        - Typo / grammar
+        - Broken link or image
+        - Layout / display bug
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: "What is wrong or missing?"
+      description: Quote the sentence if you can, and say what it should say.
+      placeholder: "The table says X, but in v1.7.0 it is Y..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: source
+    attributes:
+      label: "Source / Proof (optional)"
+      description: Changelog entry, release note, screenshot or in-game test that
+        backs this up
+    validations:
+      required: false
+
+  - type: input
+    id: device
+    attributes:
+      label: "Device & Browser (optional)"
+      description: Only for layout / display bugs
+      placeholder: "e.g. iPhone 14, Safari / Windows, Firefox 130"
+    validations:
+      required: false
+
+  - type: upload
+    id: screenshots
+    attributes:
+      label: "Screenshot (optional)"
+      description: Helpful for display bugs
+    validations:
+      required: false
+      accept: ".png,.jpg,.jpeg,.gif,.webp"
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: "Before Submitting"
+      options:
+        - label: I checked that this isn't already reported
+          required: true
