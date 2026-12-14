@@ -74,9 +74,7 @@ const farmguardMode = mode('qof:FARMGUARD.MODE', {
     safe: { ENABLED: true, REQUIRE_SAFE: false },
 }, S.FARMGUARD.ENABLED ? (S.FARMGUARD.REQUIRE_SAFE ? 'safe' : 'on') : 'off')
 
-// harvest + waxed off
 const consumeDurability = setting('qof:CONSUME_DURABILITY', true)
-
 export const RUNTIME = Object.freeze({ // RUNTIME = _config + pack settings
     DEBUG: setting('qof:DEBUG', S.DEBUG),
     DISABLED_COMMANDFEEDBACK: S.DISABLED_COMMANDFEEDBACK,
@@ -114,6 +112,12 @@ export const RUNTIME = Object.freeze({ // RUNTIME = _config + pack settings
         KNOCK: setting('qof:OPENABLE.KNOCK', true),
     },
     WAXED_OF: { ENABLED: setting('qof:WAXED_OF.ENABLED', S.WAXED_OF.ENABLED), DURABILITY: consumeDurability },
+    BRUSH_CLEANING: {
+        ...S.BRUSH_CLEANING,
+        ENABLED: setting('qof:BRUSH_CLEANING.ENABLED', S.BRUSH_CLEANING.ENABLED),
+        DURABILITY: consumeDurability
+    },
+    BLOCK_DYE: { ENABLED: setting('qof:BLOCK_DYE.ENABLED', S.BLOCK_DYE.ENABLED) },
     WATER_CAULDRON: cauldronMode,
     BONEMEAL: { ENABLED: setting('qof:BONEMEAL.ENABLED', S.BONEMEAL.ENABLED) },
     FARMGUARD: { ...S.FARMGUARD, ...farmguardMode },

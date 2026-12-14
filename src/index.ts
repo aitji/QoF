@@ -24,10 +24,14 @@ import * as waxedOff from "./addon/waxedOff"
 import * as loots from "./addon/loot_tables/core"
 import * as bonemeal from "./addon/bonemeal"
 import * as farmguard from "./addon/farmguard"
+import * as brush from "./addon/brush"
+import * as dye from "./addon/dye"
+import * as sponge from "./addon/water/sponge"
 
 const {
     LIGHT, WATER_CONCRETE, CARRIED_CHEST, COMPOSTER, OFFHAND, OPENABLE,
-    REPAIR_ANVIL, WAXED_OF, WATER_CAULDRON, BONEMEAL, HARVEST, DEBUG, FARMGUARD
+    REPAIR_ANVIL, WAXED_OF, WATER_CAULDRON, BONEMEAL, HARVEST, DEBUG, FARMGUARD,
+    BRUSH_CLEANING, BLOCK_DYE
 } = RUNTIME
 const hopperComposter = COMPOSTER.ENABLED && COMPOSTER.WORK_WITH_HOPPER
 const OFFHANDBLOCKS = OFFHAND.ENABLED
@@ -105,6 +109,9 @@ on(world.beforeEvents.playerBreakBlock, [
 ])
 on(world.beforeEvents.playerInteractWithBlock, [
     [LIGHT.ENABLED, light_patcher.light_playerInteractWithBlock], // patcher
+    [BRUSH_CLEANING.ENABLED, brush.brush_playerInteractWithBlock],
+    [BLOCK_DYE.ENABLED, dye.dye_playerInteractWithBlock],
+    [WATER_CAULDRON.ENABLED, sponge.sponge_playerInteractWithBlock],
     [REPAIR_ANVIL.ENABLED, anvil.anvil_playerInteractWithBlock],
     [COMPOSTER.ENABLED, composter.composter_playerInteractWithBlock],
     [CARRIED_CHEST.ENABLED, chest.chest_playerInteractWithBlock],
@@ -133,6 +140,7 @@ on(world.afterEvents.playerLeave, [
     [OFFHAND.ENABLED, offhand.offhand_playerLeave],
     [true, cache.player_track_stop],
     [true, ({ playerId: id }) => {
+        brush.brush_playerLeave(id)
         swing.swing_playerLeave(id)
         farmguard.farmguard_playerLeave(id)
         throttle.throttle_playerLeave(id)

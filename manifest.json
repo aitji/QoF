@@ -45,7 +45,7 @@
     },
     {
       "type": "toggle",
-      "text": "§7tool durability use by §fAuto Harvest§7 and §fsign-unwaxing ",
+      "text": "§7Tool durability used by §fAuto Harvest§7, §fsign-unwaxing§7 and §fBrush Cleaning",
       "name": "qof:CONSUME_DURABILITY",
       "default": true
     },
@@ -238,6 +238,18 @@
       "type": "toggle",
       "text": "§7Allow unwaxing signs with an axe",
       "name": "qof:WAXED_OF.ENABLED",
+      "default": true
+    },
+    {
+      "type": "toggle",
+      "text": "§7Brush moss off using Brush",
+      "name": "qof:BRUSH_CLEANING.ENABLED",
+      "default": true
+    },
+    {
+      "type": "toggle",
+      "text": "§7Use dye on placed block",
+      "name": "qof:BLOCK_DYE.ENABLED",
       "default": true
     },
     {

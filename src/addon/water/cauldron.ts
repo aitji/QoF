@@ -65,6 +65,7 @@ const plain = (part: string, clean = `white_${part}`): Dyeable => ({
 const powder = (id: string) => !HARDENED_POWDER && id.endsWith('_powder') ? '_powder' : ''
 const pane = (id: string) => id.endsWith('_pane') ? '_pane' : ''
 const glazed = (id: string) => id.includes('_glazed') ? '_glazed' : ''
+const glazedCol = (color: string, family: string) => `minecraft:${color === 'light_gray' && family === 'glazed_terracotta' ? 'silver' : color}_${family}`
 
 const DYEABLE: Dyeable[] = [
     plain('wool_slab'),
@@ -87,8 +88,8 @@ const DYEABLE: Dyeable[] = [
     },
     {
         match: id => id.includes('hardened_clay') || id.includes('terracotta'),
-        dyed: (id, dye) => `minecraft:${dye}${glazed(id)}_terracotta`,
-        clean: id => glazed(id) ? 'white_glazed_terracotta' : 'hardened_clay',
+        dyed: (id, dye) => glazedCol(dye, `${glazed(id) ? 'glazed_' : ''}terracotta`),
+        clean: id => `minecraft:${glazed(id) ? 'white_glazed_terracotta' : 'hardened_clay'}`,
     },
     {
         match: id => id === 'minecraft:arrow',

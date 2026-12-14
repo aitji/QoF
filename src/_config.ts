@@ -394,6 +394,13 @@ export const SETTINGS = Object.freeze({
     },
 
     WAXED_OF: { ENABLED: true },
+    BRUSH_CLEANING: {
+        ENABLED: true,
+        DURABILITY: true,
+        BRUSH_TICK: 18,
+        BRUSH_GAP: 12
+    },
+    BLOCK_DYE: { ENABLED: true },
     BONEMEAL: { ENABLED: true },
     FARMGUARD: {
         ENABLED: true,

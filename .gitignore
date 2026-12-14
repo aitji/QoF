@@ -25,6 +25,7 @@ Thumbs.db
 * copy*
 *test*
 dev/entity.json
+src/todo.md
 
 .vscode/
 .idea/
