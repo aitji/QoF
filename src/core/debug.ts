@@ -11,7 +11,7 @@ import * as cache from "./cache"
 
 const QOF_INFORMATION = {
     version: {
-        qof: '1.6.2'
+        qof: '1.7.0'
     },
     license: 'QoF Noncommercial License 1.0',
     dependencies: {
