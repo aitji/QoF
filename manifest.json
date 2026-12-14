@@ -138,7 +138,7 @@
         {"name": "torch", "text": "Torches Only"},
         {"name": "all", "text": "All Blocks §e*experiment"}
       ],
-      "default": "torch"
+      "default": "none"
     },
 
 
