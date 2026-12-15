@@ -1,10 +1,11 @@
+import { deferInteraction } from "../../core/interaction"
 import {
     type PlayerInteractWithBlockBeforeEvent,
     type Vector3, type Block, type Dimension,
     type Entity,
     ItemStack, system
 } from "@minecraft/server"
-import { addItem, heldAfterDelay, isCreative, playSound, tryRemove, RUNTIME, setEqu, cache } from "../../lib"
+import { addItem, isCreative, playSound, tryRemove, RUNTIME } from "../../lib"
 const { WATER_CONCRETE: { DONE_PARTICLE, DONE_SOUND } } = RUNTIME
 
 type Lingering = { location: Vector3, dimension: Dimension, until: number }
@@ -72,12 +73,9 @@ export const splash_playerInteractWithBlock = (data: PlayerInteractWithBlockBefo
     if (itemStack?.typeId !== 'minecraft:potion') return
     if (!block.typeId.endsWith('concrete_powder')) return
 
-    const slot = cache.getPlayer(player, "selectedSlotIndex")
-    system.run(() => {
+    deferInteraction(data, (hand, current) => {
         if (!isCreative(player)) {
-            if (heldAfterDelay(player, slot)?.typeId !== 'minecraft:potion') return
-
-            setEqu(player, undefined)
+            if (current?.typeId !== 'minecraft:potion' || !hand.write(undefined)) return
             addItem(player, new ItemStack('minecraft:glass_bottle', 1))
         }
 

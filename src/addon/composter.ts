@@ -1,3 +1,4 @@
+import { deferInteraction } from "../core/interaction"
 import {
     type Block, type Container, type Dimension,
     type PistonActivateAfterEvent, type Vector3,
@@ -5,7 +6,7 @@ import {
     type PlayerPlaceBlockAfterEvent,
     ItemComponentTypes, ItemStack, system, world
 } from "@minecraft/server"
-import { cache, checkPerm, clamp, createThrottle, getInv, heldAfterDelay, isCreative, playSound, reduceItem, RUNTIME, setEqu, sumLoc, swing } from "../lib"
+import { checkPerm, clamp, createThrottle, getInv, isCreative, playSound, reduceItem, RUNTIME, sumLoc, swing } from "../lib"
 const {
     COMPOSTER: {
         ENABLED, WORK_WITH_HOPPER, BLOCK_TYPEID, ITEMS, SOUND_FILL_SUCCESS,
@@ -83,24 +84,26 @@ export const composter_playerInteractWithBlock = (data: PlayerInteractWithBlockB
     if (!checkPerm(player)) return
     if (throttled(player.id, isFirstEvent)) return
 
-    track(block.dimension, block)
-
     const itemID = itemStack.typeId
     const chance = ITEMS[itemID]
     if (!chance) return
 
     const level = block.permutation.getState(LEVEL) as number
     if (level >= 7) return
-    data.cancel = true
-
-    const slot = cache.getPlayer(player, "selectedSlotIndex")
-    system.run(() => {
+    deferInteraction(data, (hand, current) => {
+        if (!current) return
+        if (!isCreative(player)) {
+            const next = current.amount > 1 ? reduceItem(current)
+                : isStew(itemID) ? new ItemStack('minecraft:bowl', 1) : undefined
+            if (!hand.write(next)) return
+        }
+        track(block.dimension, block)
         const success = Math.random() <= chance
         const dim = player.dimension
         const loc = block.center()
 
         playSound(dim, loc, SOUND_FILL_BONEMEAL)
-        swing(player, 'main')
+        swing(player, hand.hand)
         if (success) {
             playSound(dim, loc, SOUND_FILL_SUCCESS)
             setLevel(block, level + 1)
@@ -108,24 +111,6 @@ export const composter_playerInteractWithBlock = (data: PlayerInteractWithBlockB
             if (level === 6) ripenLater(block, dim, loc)
         } else playSound(dim, loc, SOUND_FILL)
 
-        if (isCreative(player)) return
-
-        const current = heldAfterDelay(player, slot)
-        if (current?.typeId !== itemStack.typeId) {
-            // fallback
-            const removed = player.runCommand(`clear @s ${itemID} 0 1`).successCount
-            if (!removed) {
-                if (success) setLevel(block, level - 1)
-                return
-            }
-
-            if (isStew(itemID)) player.runCommand('give @s bowl 0 1')
-            return
-        }
-
-        // stew leaves a bowl
-        if (itemStack.amount <= 1) setEqu(player, isStew(itemID) ? new ItemStack('minecraft:bowl', 1) : undefined)
-        else setEqu(player, reduceItem(current))
     })
 }
 

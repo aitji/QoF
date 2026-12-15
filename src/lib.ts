@@ -6,6 +6,7 @@ import {
 import { RUNTIME } from "./_store"
 import * as cache from "./core/cache"
 
+import { captureHand } from "./core/interaction"
 export { RUNTIME, cache }
 export { swing } from "./core/swing"
 export { pickupCooldown } from "./core/pickup"
@@ -36,7 +37,7 @@ export function* roundRobin<T>(items: readonly T[], cursor: number, budget: numb
 }
 export const cursor = (cursor: number, total: number, budget: number) =>
     total === 0 ? 0 : (cursor + Math.min(budget, total)) % total
-export const isCreative = (player: Player) => cache.getPlayer(player, 'gameMode') === GameMode.Creative
+export const isCreative = (player: Player) => player.getGameMode() === GameMode.Creative
 export const checkPerm = (player: Player): boolean => {
     const level = cache.getPlayer(player, "permissionLevel")
     return level !== PlayerPermissionLevel.Custom && level !== PlayerPermissionLevel.Visitor
@@ -111,9 +112,7 @@ export const tryRemove = (entity: Entity): boolean => {
     try {
         entity.kill()
         return true
-    } catch {
-        return false
-    }
+    } catch { return false }
 }
 
 export const playSound = (dimension: Dimension, location: Vector3, sound: SoundDef) => {
@@ -130,10 +129,8 @@ export const setEqu = (entity: Entity, item?: ItemStack, slot: EquipmentSlot = E
     if (ignoreCreative && entity instanceof Player && isCreative(entity)) return false
     if (!equ) equ = getEqu(entity)
 
-    try {
-        equ.setEquipment(slot, item && item.amount > 0 ? item : undefined)
-        return true
-    } catch {
+    try { return equ.setEquipment(slot, item && item.typeId !== "minecraft:air" ? item : undefined) }
+    catch {
         debug(`[lib] setEqu failed: entity=${typeof entity}, item=${typeof item}, slot=${slot}`)
         return false
     }
@@ -182,17 +179,7 @@ export const addItem = (player: Player, item: ItemStack, amount: number = item.a
     return true
 }
 
-export const setOffhand = (player: Player, typeId: string, amount: number, data = 0) => {
-    // no native support :sadge:
-    return player.runCommand(`replaceitem entity @s slot.weapon.offhand 0 ${typeId} ${amount} ${data}`).successCount === 1
-}
-
 export const consumeOffhand = (player: Player, offhand: ItemStack) => {
-    if (offhand.amount <= 1) return setEqu(player, undefined, EquipmentSlot.Offhand, false)
-    return setOffhand(player, offhand.typeId, offhand.amount - 1) ?? false
-}
-
-export const heldAfterDelay = (player: Player, slot: number) => {
-    if (cache.getPlayer(player, "selectedSlotIndex") !== slot) player.selectedSlotIndex = slot
-    return getHeld(player)
+    const hand = captureHand(player, offhand, EquipmentSlot.Offhand)
+    return hand?.write(offhand.amount > 1 ? reduceItem(offhand) : undefined) ?? false
 }

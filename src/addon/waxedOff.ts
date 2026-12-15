@@ -1,8 +1,9 @@
+import { deferInteraction } from "../core/interaction"
 import {
     type PlayerInteractWithBlockBeforeEvent,
-    BlockComponentTypes, EquipmentSlot, system
+    BlockComponentTypes
 } from "@minecraft/server"
-import { applyItemDamage, cache, checkPerm, checkRandom, createThrottle, heldAfterDelay, playSound, RUNTIME, setEqu } from "../lib"
+import { applyItemDamage, checkPerm, checkRandom, createThrottle, playSound, RUNTIME, isCreative } from "../lib"
 
 const {
     BLOCK_INTERACTION_DELAY,
@@ -20,16 +21,11 @@ export const waxedOff_playerInteractWithBlock = (data: PlayerInteractWithBlockBe
     const sign = block.getComponent(BlockComponentTypes.Sign)
     if (!sign?.isWaxed) return
 
-    const slot = cache.getPlayer(player, "selectedSlotIndex")
-    system.run(() => {
-        const { changed, item } = applyItemDamage(player, itemStack)
-
-        if (changed && DURABILITY) {
-            const curItem = heldAfterDelay(player, slot)
-            if (
-                curItem?.typeId === itemStack.typeId &&
-                curItem.nameTag === itemStack.nameTag
-            ) setEqu(player, item, EquipmentSlot.Mainhand, true)
+    deferInteraction(data, (hand, current) => {
+        if (!current || !sign.isWaxed) return
+        if (DURABILITY && !isCreative(player)) {
+            const { changed, item } = applyItemDamage(player, current.clone())
+            if (changed && !hand.write(item)) return
         }
 
         const dim = player.dimension

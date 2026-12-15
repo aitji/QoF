@@ -1,3 +1,4 @@
+import { deferInteraction, interactionHand, reportedHand, type HandContext } from "../core/interaction"
 import {
     type PlayerPlaceBlockAfterEvent,
     type EntityDieAfterEvent, type Entity,
@@ -5,9 +6,9 @@ import {
     type PlayerInteractWithBlockBeforeEvent,
     type Block, type RawText,
     world, system, ItemStack, BlockPermutation,
-    ItemLockMode, InputPermissionCategory, EntityComponentTypes
+    ItemLockMode, InputPermissionCategory, EntityComponentTypes, EquipmentSlot
 } from "@minecraft/server"
-import { type Dir, RUNTIME, checkPerm, debug, getInv, getHeld, isCreative, playSound, cache } from "../lib"
+import { type Dir, RUNTIME, checkPerm, debug, getInv, getHeld, isCreative, playSound, cache, getEqu, neighbour } from "../lib"
 const {
     CARRIED_CHEST: {
         CARRY_TAG, ENTITY_TYPE, CHEST_ID, SLOWNESS_DURATION,
@@ -30,10 +31,10 @@ const SIDES: Record<Dir, [left: Dir, right: Dir]> = {
     west: ['south', 'north'],
 }
 
-const placing = new Map<string, number>()
-const picking = new Set<string>()
+const placing = new Map<string, { tick: number, slot: EquipmentSlot, targets: string[] }>()
+export const chest_playerLeave = (id: string) => placing.delete(id)
 
-type CarryData = { selectedSlotIndex: number, blockTypeId: string }
+type CarryData = { selectedSlotIndex: number, blockTypeId: string, hand?: EquipmentSlot.Mainhand | EquipmentSlot.Offhand }
 type Snapshot = (ItemStack | undefined)[]
 type Region = 0 | 1 // 0=top 0-26, 1=bottom 27-53
 type Pair = {
@@ -113,7 +114,9 @@ const setJump = (player: Player, allow: boolean) => {
 }
 
 const isCarryItem = (item?: ItemStack) => !!item && item.nameTag === CONTAINER_NAMETAG && item.lockMode === ItemLockMode.slot
-const clearCarryItems = (player: Player, keepSlot?: number) => {
+const clearCarryItems = (player: Player, keepSlot?: number, keepOffhand = false) => {
+    const equ = getEqu(player)
+    if (!keepOffhand && isCarryItem(equ?.getEquipment(EquipmentSlot.Offhand))) equ.setEquipment(EquipmentSlot.Offhand, undefined)
     const inv = getInv(player)?.container
     if (!inv) return
 
@@ -318,11 +321,12 @@ const fillPair = (heldInv: Entity, block: Block, perm: BlockPermutation, mine: R
     } finally { heldInv.remove() }
 }
 
-const pickUp = (player: Player, block: Block, slot: number) => {
+const pickUp = (player: Player, block: Block, hand: HandContext) => {
+    const slot = hand.hotbar
     if (player.hasTag(CARRY_TAG) || !getInv(block)) return
 
     const inv = getInv(player)?.container
-    if (!inv || inv.getItem(slot)) return
+    if (!inv || !hand.valid() || hand.read()) return
 
     const blockTypeId = block.typeId
     if (blockTypeId.includes('lit_') || blockTypeId === "minecraft:jukebox") return
@@ -330,11 +334,18 @@ const pickUp = (player: Player, block: Block, slot: number) => {
     const holdingEntity = spawnInv(player)
     holdingEntity.addTag(`type ${blockTypeId}`)
 
+    // Reserve the still-empty originating hand before moving any contents.
+    if (!hand.write(buildCarryItem(blockTypeId, player))) {
+        holdingEntity.remove()
+        return
+    }
     const region = block2inv(block, holdingEntity)
     if (region !== undefined) holdingEntity.addTag(`${REGION_TAG}${region}`)
 
-    inv.setItem(slot, buildCarryItem(blockTypeId, player, getInv(holdingEntity)?.container))
-    player.setDynamicProperty(STORAGE, JSON.stringify({ selectedSlotIndex: slot, blockTypeId }))
+    const token = buildCarryItem(blockTypeId, player, getInv(holdingEntity)?.container)
+    if (hand.slot === EquipmentSlot.Offhand) getEqu(player).setEquipment(hand.slot, token)
+    else inv.setItem(slot, token)
+    player.setDynamicProperty(STORAGE, JSON.stringify({ selectedSlotIndex: slot, blockTypeId, hand: hand.slot }))
     player.addTag(CARRY_TAG)
     setJump(player, false)
     playSound(player.dimension, player.location, SOUND_PICK_UP)
@@ -346,31 +357,37 @@ const pickUp = (player: Player, block: Block, slot: number) => {
 export const chest_playerInteractWithBlock = (data: PlayerInteractWithBlockBeforeEvent) => {
     const { player, block, itemStack } = data
 
-    if (player.hasTag(CARRY_TAG) && isCarryItem(itemStack)) placing.set(player.id, system.currentTick)
-    if (!player.isSneaking || player.hasTag(CARRY_TAG) || getHeld(player)) return
-    if (!checkPerm(player) || !getInv(block)) return
-    if (picking.has(player.id)) return
-
-    data.cancel = true
-    picking.add(player.id)
-
-    const slot = cache.getPlayer(player, "selectedSlotIndex")
-    system.runTimeout(() => {
-        try { pickUp(player, block, slot) }
+    const origin = interactionHand(data)
+    if (!origin) return
+    if (player.hasTag(CARRY_TAG)) {
+        placing.delete(player.id)
+        const stored = carryData(player)
+        if (isCarryItem(itemStack) && stored && origin.slot === (stored.hand ?? EquipmentSlot.Mainhand)) {
+            const target = neighbour(block, data.blockFace)
+            placing.set(player.id, {
+                tick: system.currentTick, slot: origin.slot,
+                targets: [regionKey(block), ...(target ? [regionKey(target)] : [])],
+            })
+        }
+        return
+    }
+    if (!player.isSneaking || itemStack || !checkPerm(player) || !getInv(block)) return
+    deferInteraction(data, hand => {
+        try { pickUp(player, block, hand) }
         catch (e) {
             dropCarry(player)
             debug(`§cContainer pickup error: ${e}`)
         }
-        finally { picking.delete(player.id) }
     }, 1)
 }
 
-export const chest_playerPlaceBlock = ({ player, block }: PlayerPlaceBlockAfterEvent) => {
+export const chest_playerPlaceBlock = (event: PlayerPlaceBlockAfterEvent) => {
+    const { player, block } = event
     if (!block || !getInv(block) || !player.hasTag(CARRY_TAG)) return
-
-    const usedAt = placing.get(player.id)
-    const viaCarry = usedAt !== undefined && system.currentTick - usedAt <= PLACE_WINDOW
-    if (!viaCarry && carryData(player)?.selectedSlotIndex !== cache.getPlayer(player, "selectedSlotIndex")) return
+    const placement = placing.get(player.id)
+    const usedHand = reportedHand(event)
+    if (!placement || system.currentTick - placement.tick > PLACE_WINDOW ||
+        !placement.targets.includes(regionKey(block)) || (usedHand && usedHand !== placement.slot)) return
     placing.delete(player.id)
 
     const holdingEntity = findInv(player)
@@ -444,9 +461,10 @@ export const chest_player = (player: Player) => {
     const inv = getInv(player)?.container
     if (!inv) return
 
-    clearCarryItems(player, slot)
+    const offhand = data.hand === EquipmentSlot.Offhand
+    clearCarryItems(player, offhand ? undefined : slot, offhand)
 
-    const item = inv.getItem(slot)
+    const item = offhand ? getHeld(player, EquipmentSlot.Offhand) : inv.getItem(slot)
     if (item?.typeId === blockTypeId && isCarryItem(item)) return
 
     if (item) {
@@ -463,7 +481,9 @@ export const chest_player = (player: Player) => {
         return
     }
 
-    inv.setItem(slot, buildCarryItem(blockTypeId, player, getInv(holding)?.container))
+    const token = buildCarryItem(blockTypeId, player, getInv(holding)?.container)
+    if (offhand) getEqu(player).setEquipment(EquipmentSlot.Offhand, token)
+    else inv.setItem(slot, token)
     player.removeTag(ALERT)
 }
 

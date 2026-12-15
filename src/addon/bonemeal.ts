@@ -1,11 +1,13 @@
+import { deferInteraction } from "../core/interaction"
 import {
     type Block, type Player,
     type PlayerInteractWithBlockBeforeEvent,
-    BlockPermutation, EquipmentSlot, system
+    BlockPermutation, system
 } from "@minecraft/server"
-import { cache, checkPerm, createThrottle, getHeld, isSolid, reduceItem, setEqu, swing, isCreative, playSound, checkRandom, isAirOrLight } from "../lib"
+import { checkPerm, createThrottle, isSolid, reduceItem, swing, isCreative, playSound, checkRandom, isAirOrLight } from "../lib"
 
-type Grower = (block: Block, player: Player) => boolean
+type GrowthPlan = () => void
+type Grower = (block: Block, player: Player) => GrowthPlan | undefined
 
 const throttled = createThrottle(4)
 export const bonemeal_playerInteractWithBlock = (data: PlayerInteractWithBlockBeforeEvent) => {
@@ -14,19 +16,15 @@ export const bonemeal_playerInteractWithBlock = (data: PlayerInteractWithBlockBe
     if (!checkPerm(player)) return
     if (throttled(player.id, isFirstEvent)) return
 
-    if (GROWERS[block.typeId]?.(block, player)) takeItem(player)
-}
-
-const takeItem = (player: Player): void => {
-    const slot = cache.getPlayer(player, "selectedSlotIndex")
-    system.run(() => {
-        if (slot !== cache.getPlayer(player, "selectedSlotIndex")) return
-
-        const current = getHeld(player)
-        if (current?.typeId !== 'minecraft:bone_meal') return
-
-        setEqu(player, reduceItem(current), EquipmentSlot.Mainhand, true)
-        swing(player, 'main')
+    const grow = GROWERS[block.typeId]
+    if (!grow) return
+    deferInteraction(data, (hand, current) => {
+        if (!current) return
+        const apply = grow(block, player)
+        if (!apply) return
+        if (!isCreative(player) && !hand.write(reduceItem(current))) return
+        apply()
+        swing(player, hand.hand)
     })
 }
 
@@ -77,7 +75,7 @@ const cactus: Grower = (block, player) => {
     let room = 0
     while (room < 3 - height && isOK(top.above(room + 1))) room++
 
-    if (room === 0 && !isFlowerOK(top.above())) return false
+    if (room === 0 && !isFlowerOK(top.above())) return undefined
 
     let add: number
     let flower: boolean
@@ -89,7 +87,7 @@ const cactus: Grower = (block, player) => {
         add = room
     } else add = flower ? 0 : Math.min(room, 1)
 
-    system.run(() => {
+    return () => {
         try {
             let tip = top
             for (let i = 1; i <= add; i++) {
@@ -109,22 +107,20 @@ const cactus: Grower = (block, player) => {
 
             if (add === 0 && !flower) puff(top, true)
         } catch { }
-    })
-    return true
+    }
 }
 
 // nether wart
 const netherWart: Grower = (block, player) => {
     const age = block.permutation.getState('age') as number
-    if (age >= 3) return false
+    if (age >= 3) return undefined
     const next = isCreative(player) ? 3 : age + 1
-    system.run(() => {
+    return () => {
         try {
             block.setPermutation(block.permutation.withState('age', next))
             puff(block, true)
         } catch { }
-    })
-    return true
+    }
 }
 
 // extend downward (vine)
@@ -137,16 +133,15 @@ const hanging: Grower = (block) => {
         bottom = next
     }
     const target = bottom.below()
-    if (!target?.isAir) return false
+    if (!target?.isAir) return undefined
 
-    system.run(() => {
+    return () => {
         try {
-            if (!target.isAir) return
+            if (!target.isAir) return undefined
             target.setPermutation(bottom.permutation)
             puff(target, true)
         } catch { }
-    })
-    return true
+    }
 }
 
 // stem
@@ -159,14 +154,14 @@ const isFruitSoil = (b?: Block): boolean =>
 
 const stem = (fruit: string, chance = 0.9): Grower => (block, player) => {
     const perm = block.permutation
-    if (perm.getState('growth') !== 7) return false
-    if (perm.getState('facing_direction') !== 0) return false
+    if (perm.getState('growth') !== 7) return undefined
+    if (perm.getState('facing_direction') !== 0) return undefined
 
     const creative = isCreative(player)
     const p = creative ? 1 : chance
     const order = creative ? shuffle([2, 3, 4, 5]) : [2 + Math.floor(Math.random() * 4)]
 
-    system.run(() => {
+    return () => {
         try {
             puff(block, true)
             if (Math.random() >= p) return
@@ -180,8 +175,7 @@ const stem = (fruit: string, chance = 0.9): Grower => (block, player) => {
                 return
             }
         } catch { }
-    })
-    return true
+    }
 }
 
 // chorus
@@ -321,20 +315,19 @@ function* creativeGrow(pool: Block[]): Generator<void, void, void> {
     }
 }
 
-const runChorus = (flowers: Block[], player: Player): boolean => {
-    if (!flowers.some(canGrow)) return false
+const runChorus = (flowers: Block[], player: Player): GrowthPlan | undefined => {
+    if (!flowers.some(canGrow)) return
     const pool = [...flowers]
 
-    if (isCreative(player)) system.runJob(creativeGrow(pool))
-    else {
-        system.run(() => {
+    return () => {
+        if (isCreative(player)) system.runJob(creativeGrow(pool))
+        else {
             const cycles = randInt(CHORUS.SURVIVAL_CYCLES.MIN, CHORUS.SURVIVAL_CYCLES.MAX)
             for (let i = 0; i < cycles; i++) {
                 if (!stepChorus(pool, true)) break
             }
-        })
+        }
     }
-    return true
 }
 
 const chorusFlower: Grower = (block, player) => runChorus([block], player)

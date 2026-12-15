@@ -1,11 +1,12 @@
+import { deferInteraction, type HandContext } from "../../core/interaction"
 import {
     type Block, type Player,
     type BlockFluidContainerComponent,
     type PlayerInteractWithBlockBeforeEvent,
     BlockComponentTypes, FluidType,
-    ItemStack, system
+    ItemStack
 } from "@minecraft/server"
-import { addItem, cache, checkPerm, clamp, createThrottle, heldAfterDelay, playSound, RUNTIME, setEqu } from "../../lib"
+import { addItem, checkPerm, clamp, createThrottle, playSound, RUNTIME } from "../../lib"
 const { DEBUG, WATER_CAULDRON: { FIND_NEAR_COLOR, HARDENED_POWDER } } = RUNTIME
 
 const RGB_PRECISION = 4 // hardcode, don't make config
@@ -107,7 +108,7 @@ const reduceWaterState = (block: Block, fluid: BlockFluidContainerComponent) => 
     playSound(block.dimension, block.center(), { ID: "cauldron.dyearmor", VOLUME: 1.0, PITCH: 1.0 })
 }
 
-const applyDye = (player: Player, block: Block, fluid: BlockFluidContainerComponent, itemStack: ItemStack, dye?: string) => {
+const applyDye = (player: Player, block: Block, fluid: BlockFluidContainerComponent, itemStack: ItemStack, hand: HandContext, dye?: string) => {
     const id = itemStack.typeId
     const entry = DYEABLE.find(e => e.match(id))
     if (!entry) return
@@ -123,8 +124,11 @@ const applyDye = (player: Player, block: Block, fluid: BlockFluidContainerCompon
     const used = clamp(itemStack.amount, 1, 16)
     const remain = itemStack.amount - used
 
-    setEqu(player, remain > 0 ? new ItemStack(id, remain) : undefined)
-    addItem(player, new ItemStack(resultId, used))
+    const result = new ItemStack(resultId, used)
+    const rest = itemStack.clone()
+    if (remain > 0) rest.amount = remain
+    if (!hand.write(remain > 0 ? rest : undefined)) return
+    addItem(player, result)
 
     reduceWaterState(block, fluid)
 }
@@ -140,9 +144,9 @@ export const cauldron_playerInteractWithBlock = (data: PlayerInteractWithBlockBe
     const fluid = block.getComponent(BlockComponentTypes.FluidContainer)
     if (!fluid || fluid.fillLevel <= 0) return
 
-    const slot = cache.getPlayer(player, "selectedSlotIndex")
-    system.run(() => {
-        if (heldAfterDelay(player, slot)?.typeId !== itemStack.typeId) return
+    if (!DYEABLE.some(e => e.match(itemStack.typeId))) return
+    deferInteraction(data, (hand, current) => {
+        if (!current || fluid.fillLevel <= 0) return
         if (fluid.getFluidType() !== FluidType.Water) return
 
         const { red, green, blue, alpha } = fluid.fluidColor
@@ -155,6 +159,6 @@ export const cauldron_playerInteractWithBlock = (data: PlayerInteractWithBlockBe
             `(RGBA=${red.toFixed(2)},${green.toFixed(2)},${blue.toFixed(2)},${alpha})`
         )
 
-        applyDye(player, block, fluid, itemStack, isWater ? undefined : nearest.color)
+        applyDye(player, block, fluid, current, hand, isWater ? undefined : nearest.color)
     })
 }

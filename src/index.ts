@@ -4,6 +4,7 @@ import * as debug from "./core/debug"
 import * as cache from "./core/cache"
 import * as swing from "./core/swing"
 import * as pickup from "./core/pickup"
+import { cancelClaimedInteraction, interaction_playerLeave } from "./core/interaction"
 import * as throttle from "./core/throttle"
 
 // light
@@ -17,7 +18,6 @@ import * as splash from "./addon/water/splash"
 import * as anvil from "./addon/anvil"
 import * as composter from "./addon/composter"
 import * as chest from "./addon/chest"
-import * as offhand from "./addon/offhand/core"
 import * as harvest from "./addon/harvest"
 import * as openable from "./addon/openable/core"
 import * as waxedOff from "./addon/waxedOff"
@@ -29,12 +29,11 @@ import * as dye from "./addon/dye"
 import * as sponge from "./addon/water/sponge"
 
 const {
-    LIGHT, WATER_CONCRETE, CARRIED_CHEST, COMPOSTER, OFFHAND, OPENABLE,
+    LIGHT, WATER_CONCRETE, CARRIED_CHEST, COMPOSTER, OPENABLE,
     REPAIR_ANVIL, WAXED_OF, WATER_CAULDRON, BONEMEAL, HARVEST, DEBUG, FARMGUARD,
     BRUSH_CLEANING, BLOCK_DYE
 } = RUNTIME
 const hopperComposter = COMPOSTER.ENABLED && COMPOSTER.WORK_WITH_HOPPER
-const OFFHANDBLOCKS = OFFHAND.ENABLED
 
 type Hook<A extends unknown[]> = [enabled: boolean, handler: (...args: A) => void]
 const enabledOnly = <A extends unknown[]>(hooks: Hook<A>[]) => hooks.filter(([enabled]) => enabled).map(([, handler]) => handler)
@@ -44,7 +43,12 @@ const on = <E>(signal: { subscribe(callback: (event: E) => void): unknown }, hoo
     const handlers = enabledOnly(hooks)
     if (handlers.length === 0) return
 
-    signal.subscribe(event => { for (const handle of handlers) handle(event) })
+    signal.subscribe(event => {
+        for (const handle of handlers) {
+            if ((event as { cancel?: boolean }).cancel) break
+            handle(event)
+        }
+    })
 }
 
 // tick
@@ -61,7 +65,6 @@ system.run(() => {
         [LIGHT.ENABLED, light.light_player],
         [FARMGUARD.ENABLED, farmguard.farmguard_player],
         [CARRIED_CHEST.ENABLED, chest.chest_player],
-        [OFFHAND.ENABLED, offhand.offhand_player],
     ])
 
     system.runInterval(() => {
@@ -103,11 +106,13 @@ on(world.afterEvents.playerPlaceBlock, [
     [hopperComposter, composter.composter_playerPlaceBlock],
     [DEBUG, debug.debug_playerPlaceBlock],
 ])
+on(world.afterEvents.playerBreakBlock, [[HARVEST.ENABLED, harvest.harvest_playerBreakBlockAfter]])
 on(world.beforeEvents.playerBreakBlock, [
     [LIGHT.ENABLED, light.light_playerBreakBlock],
     [HARVEST.ENABLED, harvest.harvest_playerBreakBlock],
 ])
 on(world.beforeEvents.playerInteractWithBlock, [
+    [true, cancelClaimedInteraction],
     [LIGHT.ENABLED, light_patcher.light_playerInteractWithBlock], // patcher
     [BRUSH_CLEANING.ENABLED, brush.brush_playerInteractWithBlock],
     [BLOCK_DYE.ENABLED, dye.dye_playerInteractWithBlock],
@@ -115,15 +120,11 @@ on(world.beforeEvents.playerInteractWithBlock, [
     [REPAIR_ANVIL.ENABLED, anvil.anvil_playerInteractWithBlock],
     [COMPOSTER.ENABLED, composter.composter_playerInteractWithBlock],
     [CARRIED_CHEST.ENABLED, chest.chest_playerInteractWithBlock],
-    [OFFHANDBLOCKS, offhand.offhand_playerInteractWithBlock],
     [OPENABLE.ENABLED, openable.openable_playerInteractWithBlock],
     [WAXED_OF.ENABLED, waxedOff.waxedOff_playerInteractWithBlock],
     [WATER_CAULDRON.ENABLED, cauldron.cauldron_playerInteractWithBlock],
     [WATER_CONCRETE.ENABLED, splash.splash_playerInteractWithBlock],
     [BONEMEAL.ENABLED, bonemeal.bonemeal_playerInteractWithBlock],
-])
-on(world.beforeEvents.playerInteractWithEntity, [
-    [OFFHANDBLOCKS, offhand.offhand_playerInteractWithEntity],
 ])
 on(world.afterEvents.entitySpawn, [
     [WATER_CONCRETE.ENABLED, concrete.powder_entitySpawn],
@@ -137,13 +138,14 @@ on(world.afterEvents.playerSpawn, [
     }],
 ])
 on(world.afterEvents.playerLeave, [
-    [OFFHAND.ENABLED, offhand.offhand_playerLeave],
     [true, cache.player_track_stop],
     [true, ({ playerId: id }) => {
+        chest.chest_playerLeave(id)
         brush.brush_playerLeave(id)
         swing.swing_playerLeave(id)
         farmguard.farmguard_playerLeave(id)
         throttle.throttle_playerLeave(id)
+        interaction_playerLeave(id)
     }],
 ])
 on(world.afterEvents.playerHotbarSelectedSlotChange, [[true, cache.player_playerHotbarSelectedSlotChange]])

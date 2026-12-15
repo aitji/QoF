@@ -1,10 +1,11 @@
+import { captureHand } from "../core/interaction"
 import {
     type Block, type Dimension, type Player,
-    type PlayerBreakBlockBeforeEvent, type Vector3,
-    BlockPermutation, EquipmentSlot, system,
+    type PlayerBreakBlockBeforeEvent, type PlayerBreakBlockAfterEvent, type Vector3,
+    BlockPermutation, EquipmentSlot, ItemComponentTypes,
     ItemStack, EntityComponentTypes
 } from "@minecraft/server"
-import { applyItemDamage, checkRandom, consumeOffhand, debug, getInv, getHeld, isCreative, pickupCooldown, reduceItem, tryRemove, RUNTIME, setEqu, sumLoc, swing } from "../lib"
+import { applyItemDamage, checkRandom, consumeOffhand, debug, getInv, getHeld, isCreative, pickupCooldown, reduceItem, tryRemove, RUNTIME, sumLoc, swing } from "../lib"
 const { HARVEST: { LOSS_SEED, PLANT_LEVEL, DURABILITY, COCOA_VALID_LOGS, COCOA_DIRECTIONS, STEM } } = RUNTIME
 
 type Crop = (typeof PLANT_LEVEL)[string]
@@ -34,7 +35,7 @@ const takeOffhandSeed = (player: Player, seed: string) => {
     const offhand = getHeld(player, EquipmentSlot.Offhand)
     if (offhand?.typeId !== seed) return false
 
-    consumeOffhand(player, offhand)
+    if (!consumeOffhand(player, offhand)) return false
     swing(player, 'off')
     return true
 }
@@ -81,7 +82,7 @@ export const harvest_playerBreakBlock = (data: PlayerBreakBlockBeforeEvent) => {
     const isAxe = itemStack.typeId.endsWith("_axe")
     if (!isHoe && !isAxe) return
 
-    const { typeId, location, dimension } = block
+    const { typeId } = block
     const isCocoa = typeId === COCOA_ID
     if (isAxe && !isCocoa) return
 
@@ -95,38 +96,54 @@ export const harvest_playerBreakBlock = (data: PlayerBreakBlockBeforeEvent) => {
         return
     }
 
-    const originalDir = (permutation.getState("direction") ?? 0) as number
-    system.run(() => {
-        if (DURABILITY) {
-            const { changed, item } = applyItemDamage(player, itemStack)
-            if (changed) setEqu(player, item)
-        }
+}
 
-        // offhand
-        const offhandId = isCocoa ? undefined : getHeld(player, EquipmentSlot.Offhand)?.typeId
-        const swap = offhandId ? SEED_TO_PLANT[offhandId] : undefined
-        const plantId = swap ?? typeId
-        const plantSeed = swap ? offhandId! : crop.seed
+export const harvest_playerBreakBlockAfter = (data: PlayerBreakBlockAfterEvent) => {
+    const { player, block: target, brokenBlockPermutation: permutation, itemStackBeforeBreak: before, itemStackAfterBreak: after } = data
+    if (!before || !after || isCreative(player) || !target.isAir) return
+    const hand = captureHand(player, after, EquipmentSlot.Mainhand)
+    if (!hand) return
+    const typeId = permutation.type.id
+    const isCocoa = typeId === COCOA_ID
+    if (!before.typeId.endsWith('_hoe') && !(isCocoa && before.typeId.endsWith('_axe'))) return
+    const crop = isCocoa ? COCOA : PLANT_LEVEL[typeId]
+    if (!crop) return
+    const growth = (permutation.getState('growth') ?? permutation.getState('age')) as number | undefined
+    if (growth === undefined || growth < crop.level) return
+    const { dimension, location } = target
+    const originalDir = (permutation.getState('direction') ?? 0) as number
 
-        const hasSeed = !LOSS_SEED ||
-            takeOffhandSeed(player, plantSeed) ||
-            takeDropSeed(dimension, location, plantSeed) ||
-            takeInvSeed(player, plantSeed)
+    if (DURABILITY && before.getComponent(ItemComponentTypes.Durability)?.damage ===
+        after.getComponent(ItemComponentTypes.Durability)?.damage) {
+        const current = hand.read()
+        if (!current) return
+        const worn = applyItemDamage(player, current.clone())
+        if (worn.changed && !hand.write(worn.item)) return
+    }
+    const offhandId = isCocoa ? undefined : getHeld(player, EquipmentSlot.Offhand)?.typeId
+    const swap = offhandId ? SEED_TO_PLANT[offhandId] : undefined
+    const plantId = swap ?? typeId
+    const plantSeed = swap ? offhandId! : crop.seed
+    const { harvested, harvested_state } = crop
 
-        if (!hasSeed) return dimension.spawnParticle(
-            "minecraft:villager_angry",
+    const next = harvested
+        ? BlockPermutation.resolve(plantId, { [harvested_state!]: harvested })
+        : plantId === COCOA_ID
+            ? resolveCocoaPermutation(target, originalDir)
+            : BlockPermutation.resolve(plantId)
+
+    const hasSeed = !LOSS_SEED || takeOffhandSeed(player, plantSeed) ||
+        takeDropSeed(dimension, location, plantSeed) || takeInvSeed(player, plantSeed)
+
+    if (!hasSeed) {
+        dimension.spawnParticle('minecraft:villager_angry',
             sumLoc(location, {
                 x: checkRandom([.4, .7]),
                 y: checkRandom([.2, .6]),
                 z: checkRandom([.4, .7])
             })
         )
-
-        const target = dimension.getBlock(location)!
-        const { harvested, harvested_state } = crop
-
-        if (harvested) target.setPermutation(BlockPermutation.resolve(plantId, { [harvested_state!]: harvested }))
-        else if (plantId === COCOA_ID) target.setPermutation(resolveCocoaPermutation(target, originalDir))
-        else target.setPermutation(BlockPermutation.resolve(plantId))
-    })
+        return
+    }
+    target.setPermutation(next)
 }

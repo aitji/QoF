@@ -1,9 +1,9 @@
+import { deferInteraction } from "../../core/interaction"
 import {
     type PlayerInteractWithBlockBeforeEvent,
     type EntityHitBlockAfterEvent,
     type Block, type Dimension,
-    type Vector3,
-    system
+    type Vector3, system,
 } from "@minecraft/server"
 import { cache, checkPerm, createThrottle, disSqu, swing } from "../../lib"
 import { cfg, Kind, flag, isIron, kindOf, setOpen } from "./lib"
@@ -82,15 +82,13 @@ export const openable_playerInteractWithBlock = (event: PlayerInteractWithBlockB
     try { linked = findLinked(base, kind) }
     catch { }
 
-    if (iron) event.cancel = true
-
+    const targets = [base, ...linked].map(b => ({ block: b, permutation: b.permutation }))
     const { dimension, location, typeId } = base
-    system.run(() => {
-        if (iron) {
-            setOpen([base], willOpen)
-            playToggleSound(dimension, location, typeId, kind, willOpen)
-            swing(player, 'main')
-        }
+    deferInteraction(event, hand => {
+        if (targets.some(({ block: b, permutation: p }) =>
+            !b.isValid || !b.permutation.matches(p.type.id, p.getAllStates()))) return
+        setOpen([base], willOpen)
+        playToggleSound(dimension, location, typeId, kind, willOpen)
 
         if (linked.length) {
             let src: Block | undefined

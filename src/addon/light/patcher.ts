@@ -1,10 +1,11 @@
+import { deferInteraction } from "../../core/interaction"
 import {
     type PlayerInteractWithBlockBeforeEvent, type Block,
-    system, ItemStack, LiquidType,
+    ItemStack, LiquidType,
     PlayerPlaceBlockAfterEvent,
 } from "@minecraft/server"
 import { type BlockStateSuperset } from "@minecraft/vanilla-data"
-import { addItem, applyItemDamage, cache, checkPerm, checkRandom, createThrottle, heldAfterDelay, isCreative, neighbour, permOf, pickupCooldown, playSound, reduceItem, RUNTIME, setEqu, sumLoc, swing } from "../../lib"
+import { addItem, applyItemDamage, checkPerm, checkRandom, createThrottle, isCreative, neighbour, permOf, pickupCooldown, playSound, reduceItem, RUNTIME, sumLoc, swing } from "../../lib"
 import { isManagedLight, suppressLight } from "./core"
 const {
     BLOCK_INTERACTION_DELAY,
@@ -77,7 +78,8 @@ const till = (block: Block) => {
     return true
 }
 
-const dirtCheck = ({ player, block }: PlayerInteractWithBlockBeforeEvent, item: ItemStack) => {
+const dirtCheck = (data: PlayerInteractWithBlockBeforeEvent, item: ItemStack) => {
+    const { player, block } = data
     if (!block.hasTag('dirt')) return
 
     const shovel = item.hasTag('minecraft:is_shovel')
@@ -86,18 +88,14 @@ const dirtCheck = ({ player, block }: PlayerInteractWithBlockBeforeEvent, item: 
     const above = block.above()
     if (!above || !isManagedLight(above)) return
 
-    const slot = cache.getPlayer(player, "selectedSlotIndex")
-    system.run(() => {
-        if (!(shovel ? makePath(block, above) : till(block))) return
-
-        swing(player, "main")
-        if (isCreative(player)) return
-
-        const { changed, item: damaged } = applyItemDamage(player, item)
-        if (!changed) return
-
-        heldAfterDelay(player, slot)
-        setEqu(player, damaged)
+    deferInteraction(data, (hand, current) => {
+        if (!current) return
+        if (!isManagedLight(above) || (shovel ? block.typeId === 'minecraft:grass_path' || block.typeId === 'minecraft:farmland' : NO_TILL.has(block.typeId))) return
+        if (!isCreative(player)) {
+            const { changed, item: damaged } = applyItemDamage(player, current.clone())
+            if (changed && !hand.write(damaged)) return
+        }
+        if (shovel ? makePath(block, above) : till(block)) swing(player, hand.hand)
     })
 }
 
@@ -110,56 +108,51 @@ const placeCrop = (block: Block, id: string) => {
     return true
 }
 
-const seedCheck = ({ player, block }: PlayerInteractWithBlockBeforeEvent, item: ItemStack) => {
+const seedCheck = (data: PlayerInteractWithBlockBeforeEvent, item: ItemStack) => {
+    const { player, block } = data
     const seed = SEEDTOBLOCK[item.typeId]
     if (!seed || seed.pot !== block.typeId) return
 
     const above = block.above()
     if (!above || !isManagedLight(above)) return
 
-    const slot = cache.getPlayer(player, "selectedSlotIndex")
-    system.run(() => {
-        swing(player, "main")
+    deferInteraction(data, (hand, current) => {
+        if (!current) return
+        if (!isManagedLight(above)) return
+        if (!isCreative(player) && !hand.write(reduceItem(current))) return
         if (!placeCrop(above, seed.asBlock)) return
-
+        swing(player, hand.hand)
         playSound(block.dimension, block.center(), SEED_SOUND[seed.sound])
-        if (isCreative(player)) return
-
-        heldAfterDelay(player, slot)
-        setEqu(player, reduceItem(item))
     })
 }
 
 // flint and steel + fire charge
-const fireCheck = ({ player, block, blockFace }: PlayerInteractWithBlockBeforeEvent, item: ItemStack) => {
+const fireCheck = (data: PlayerInteractWithBlockBeforeEvent, item: ItemStack) => {
+    const { player, block, blockFace } = data
     const fireSound = FIRE_ITEM[item.typeId]
     if (!fireSound) return
 
     const target = neighbour(block, blockFace)
     if (!target || !isManagedLight(target)) return
 
-    suppressLight(target, false)
-
-    const slot = cache.getPlayer(player, "selectedSlotIndex")
-    system.run(() => {
+    deferInteraction(data, (hand, current) => {
+        if (!current) return
         try {
-            const supported = !target.below()!.permutation.canBeDestroyedByLiquidSpread(LiquidType.Water)
-            if (!supported || !(target.isAir || isManagedLight(target))) {
-                if (isManagedLight(target)) target.setPermutation(permOf('minecraft:air'))
-                return
+            const below = target.below()
+            if (!below || below.permutation.canBeDestroyedByLiquidSpread(LiquidType.Water) || !isManagedLight(target)) return
+            if (!isCreative(player)) {
+                if (fireSound.REDUCE_ITEM) {
+                    if (!hand.write(reduceItem(current))) return
+                } else {
+                    const worn = applyItemDamage(player, current.clone())
+                    if (worn.changed && !hand.write(worn.item)) return
+                }
             }
-
+            suppressLight(target, false)
             target.setType('minecraft:fire')
         } catch { return }
-
-        // minecraft alr handle damage
         playSound(target.dimension, target.center(), fireSound)
-        swing(player, "main")
-
-        if (!fireSound.REDUCE_ITEM) return
-
-        const current = heldAfterDelay(player, slot)
-        if (current) setEqu(player, reduceItem(current))
+        swing(player, hand.hand)
     })
 }
 

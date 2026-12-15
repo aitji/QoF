@@ -98,11 +98,6 @@ export const RUNTIME = Object.freeze({ // RUNTIME = _config + pack settings
         ENABLED: chestMode.ENABLED,
         PLAYER_JUMP: { ...S.CARRIED_CHEST.PLAYER_JUMP, NO_JUMP_HOLD_CHEST: chestMode.NO_JUMP_HOLD_CHEST },
     },
-    OFFHAND: {
-        ...S.OFFHAND,
-        ENABLED: setting('qof:OFFHAND.ENABLED', S.OFFHAND.ENABLED),
-        ALLOW_PLACE: setting('qof:OFFHAND.ALLOW_PLACE', S.OFFHAND.ALLOW_PLACE),
-    },
     HARVEST: { ...S.HARVEST, ...harvestMode, DURABILITY: consumeDurability },
     OPENABLE: {
         ...S.OPENABLE,

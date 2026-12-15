@@ -1,9 +1,10 @@
+import { deferInteraction } from "../core/interaction"
 import {
     type PlayerInteractWithBlockBeforeEvent,
     type Direction,
-    system, BlockPermutation
+    BlockPermutation
 } from "@minecraft/server"
-import { RUNTIME, cache, checkPerm, createThrottle, heldAfterDelay, isCreative, playSound, reduceItem, setEqu } from "../lib"
+import { RUNTIME, checkPerm, createThrottle, isCreative, playSound, reduceItem } from "../lib"
 const { DEBUG, REPAIR_ANVIL: { ITEM_TYPEID, REPAIRABLE_ANVIL, REPAIR_SOUND, REPAIR_HELD_DELAY } } = RUNTIME
 
 // helper
@@ -26,7 +27,6 @@ export const anvil_playerInteractWithBlock = (data: PlayerInteractWithBlockBefor
     const { player, itemStack, isFirstEvent, block } = data
     if (itemStack?.typeId !== ITEM_TYPEID || player.isSneaking) return
 
-    if (!isFirstEvent) data.cancel = true
     if (throttled(player.id, isFirstEvent)) return
     if (!checkPerm(player)) return
 
@@ -34,13 +34,10 @@ export const anvil_playerInteractWithBlock = (data: PlayerInteractWithBlockBefor
     const nextType = REPAIRABLE_ANVIL[currType]
     if (!nextType) return
 
-    data.cancel = true
-
     const state = block.permutation.getState('minecraft:cardinal_direction') as Direction
     if (!state) return
 
-    const slot = cache.getPlayer(player, "selectedSlotIndex")
-    system.run(() => {
+    deferInteraction(data, (hand, current) => {
         const anvilPerm = getCache(nextType, state)
         if (!anvilPerm) return
 
@@ -56,13 +53,6 @@ export const anvil_playerInteractWithBlock = (data: PlayerInteractWithBlockBefor
 
         if (isCreative(player)) return feedback()
 
-        const currItem = heldAfterDelay(player, slot)
-        if (currItem?.typeId !== itemStack.typeId) {
-            const removed = player.runCommand(`clear @s ${ITEM_TYPEID} 0 1`).successCount
-            if (removed) return feedback()
-            return
-        }
-
-        if (setEqu(player, reduceItem(itemStack))) feedback()
+        if (current && hand.write(reduceItem(current))) feedback()
     })
 }

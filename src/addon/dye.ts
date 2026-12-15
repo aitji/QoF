@@ -1,9 +1,10 @@
+import { deferInteraction } from "../core/interaction"
 import {
     type PlayerInteractWithBlockBeforeEvent,
-    BlockPermutation, GameMode, system
+    BlockPermutation, GameMode
 } from "@minecraft/server"
 import { COLORS } from "../_config"
-import { cache, checkPerm, createThrottle, disSqu, heldAfterDelay, isCreative, reduceItem, RUNTIME, setEqu, swing } from "../lib"
+import { checkPerm, createThrottle, disSqu, isCreative, reduceItem, RUNTIME, swing } from "../lib"
 
 const { DEBUG } = RUNTIME
 const throttled = createThrottle(2)
@@ -30,24 +31,22 @@ export const dye_playerInteractWithBlock = (data: PlayerInteractWithBlockBeforeE
     if (target === block.typeId) return
     if (!checkPerm(player) || throttled(player.id, isFirstEvent)) return
 
-    const slot = cache.getPlayer(player, 'selectedSlotIndex')
+    try { BlockPermutation.resolve(target) } catch { return }
     const { permutation, isWaterlogged, dimension, location } = block
     const states = permutation.getAllStates()
 
-    system.run(() => {
+    deferInteraction(data, (hand, cur) => {
         let changed = false
         try {
             if (
                 !player.isValid ||
-                !checkPerm(player) ||
-                cache.getPlayer(player, 'selectedSlotIndex') !== slot
+                !checkPerm(player)
             ) return
-            const mode = cache.getPlayer(player, 'gameMode')
+            const mode = player.getGameMode()
             if (mode !== GameMode.Survival && mode !== GameMode.Creative) return
             if (player.dimension.id !== dimension.id || disSqu(player.location, location) > 64) return
             if (!block.permutation.matches(permutation.type.id, states) || block.isWaterlogged !== isWaterlogged) return
 
-            const cur = heldAfterDelay(player, slot)
             if (cur?.typeId !== itemStack.typeId) return
 
             let next: BlockPermutation
@@ -70,14 +69,14 @@ export const dye_playerInteractWithBlock = (data: PlayerInteractWithBlockBeforeE
             if (block.isWaterlogged !== isWaterlogged) block.setWaterlogged(isWaterlogged)
             if (
                 !isCreative(player) &&
-                !setEqu(player, cur.amount > 1
+                !hand.write(cur.amount > 1
                     ? reduceItem(cur)
                     : undefined
                 )
             ) throw new Error('dye update failed')
 
             changed = false
-            swing(player, 'main')
+            swing(player, hand.hand)
         } catch (e) {
             if (changed) {
                 block.setPermutation(permutation)

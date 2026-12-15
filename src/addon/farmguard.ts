@@ -1,7 +1,6 @@
 import { type Player, EntityDamageCause, EquipmentSlot, GameMode } from "@minecraft/server"
-import { cache, getEqu, isCreative, isSolid, playSound, RUNTIME } from "../lib"
-const { FARMGUARD: { FOOTPRINT, SAFE_FALL, LOOKAHEAD_TICKS, REQUIRE_SAFE, MAX_SAFE_FALL, PROTECTED, FALL_DMG } } = RUNTIME
-
+import { cache, getEqu, isCreative, isSolid, playSound, RUNTIME, sumLoc } from "../lib"
+const { DEBUG, FARMGUARD: { FOOTPRINT, SAFE_FALL, LOOKAHEAD_TICKS, REQUIRE_SAFE, MAX_SAFE_FALL, PROTECTED, FALL_DMG } } = RUNTIME
 // helpers
 type FallState = { topY: number; guarded: boolean; block?: string }
 const states = new Map<string, FallState>()
@@ -105,6 +104,7 @@ function findProtected(player: Player, reach: number, vx: number, vz: number): s
             checked.add(key)
 
             for (let by = topY; by >= bottomY; by--) {
+                if (DEBUG) dim.spawnParticle('minecraft:redstone_ore_dust_particle', { x: px + dx, y: by + .1, z: pz + dz })
                 let block
                 try { block = dim.getBlock({ x: bx, y: by, z: bz }) }
                 catch { break }
