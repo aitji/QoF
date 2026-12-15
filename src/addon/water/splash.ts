@@ -80,5 +80,5 @@ export const splash_playerInteractWithBlock = (data: PlayerInteractWithBlockBefo
         }
 
         harden(block, block.dimension)
-    })
+    }, { cancelVanilla: true })
 }

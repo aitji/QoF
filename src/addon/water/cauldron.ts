@@ -108,7 +108,13 @@ const reduceWaterState = (block: Block, fluid: BlockFluidContainerComponent) => 
     playSound(block.dimension, block.center(), { ID: "cauldron.dyearmor", VOLUME: 1.0, PITCH: 1.0 })
 }
 
-const applyDye = (player: Player, block: Block, fluid: BlockFluidContainerComponent, itemStack: ItemStack, hand: HandContext, dye?: string) => {
+const planDye = (fluid: BlockFluidContainerComponent, itemStack: ItemStack) => {
+    if (fluid.fillLevel <= 0) return
+    const { red, green, blue } = fluid.fluidColor
+    const isWater = red === 0 && green === 0 && blue === 0
+    const nearest = isWater ? undefined : getNearestDye(red, green, blue)
+    if (!isWater && !nearest) return
+    const dye = nearest?.color
     const id = itemStack.typeId
     const entry = DYEABLE.find(e => e.match(id))
     if (!entry) return
@@ -118,47 +124,47 @@ const applyDye = (player: Player, block: Block, fluid: BlockFluidContainerCompon
     if (!resultId) return
 
     const { allowClean } = entry
-    if (!dye && clean === id && !allowClean) return // wash the wash
-    if (resultId === id && !allowClean) return reduceWaterState(block, fluid)
+    if (resultId === id && !allowClean) return
 
     const used = clamp(itemStack.amount, 1, 16)
+    try {
+        const result = new ItemStack(resultId, used)
+        if (resultId === id && itemStack.isStackableWith(result)) return
+        return { result, used, dye }
+    }
+    catch { return }
+}
+
+const applyDye = (player: Player, block: Block, fluid: BlockFluidContainerComponent, itemStack: ItemStack, hand: HandContext) => {
+    if (fluid.getFluidType() !== FluidType.Water) return
+    const plan = planDye(fluid, itemStack)
+    if (!plan) return
+    const { result, used, dye } = plan
     const remain = itemStack.amount - used
 
-    const result = new ItemStack(resultId, used)
     const rest = itemStack.clone()
     if (remain > 0) rest.amount = remain
     if (!hand.write(remain > 0 ? rest : undefined)) return
     addItem(player, result)
 
     reduceWaterState(block, fluid)
+    if (DEBUG) console.log(`[cauldron] ${itemStack.typeId} -> ${result.typeId} (${dye ?? 'wash'})`)
 }
 
 // caller
 const throttled = createThrottle(8)
 export const cauldron_playerInteractWithBlock = (data: PlayerInteractWithBlockBeforeEvent) => {
     const { player, block, itemStack, isFirstEvent } = data
-    if (throttled(player.id, isFirstEvent)) return
+    if (throttled(player.id, isFirstEvent, block)) return
     if (!checkPerm(player)) return
     if (!itemStack || block.typeId !== 'minecraft:cauldron') return
+    if (block.permutation.getState('cauldron_liquid') !== 'water') return
 
     const fluid = block.getComponent(BlockComponentTypes.FluidContainer)
     if (!fluid || fluid.fillLevel <= 0) return
 
-    if (!DYEABLE.some(e => e.match(itemStack.typeId))) return
+    if (!planDye(fluid, itemStack)) return
     deferInteraction(data, (hand, current) => {
-        if (!current || fluid.fillLevel <= 0) return
-        if (fluid.getFluidType() !== FluidType.Water) return
-
-        const { red, green, blue, alpha } = fluid.fluidColor
-        const isWater = red === 0 && green === 0 && blue === 0
-        const nearest = getNearestDye(red, green, blue)
-        if (!nearest) return
-
-        if (DEBUG) console.log(
-            `nearest dye: ${nearest.color} §8~${nearest.distance.toFixed(6)} §r§7` +
-            `(RGBA=${red.toFixed(2)},${green.toFixed(2)},${blue.toFixed(2)},${alpha})`
-        )
-
-        applyDye(player, block, fluid, current, hand, isWater ? undefined : nearest.color)
-    })
+        if (current) applyDye(player, block, fluid, current, hand)
+    }, { cancelVanilla: true })
 }

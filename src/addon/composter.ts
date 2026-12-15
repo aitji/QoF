@@ -4,7 +4,7 @@ import {
     type PistonActivateAfterEvent, type Vector3,
     type PlayerInteractWithBlockBeforeEvent,
     type PlayerPlaceBlockAfterEvent,
-    ItemComponentTypes, ItemStack, system, world
+    BlockTypes, ItemComponentTypes, ItemStack, system, world
 } from "@minecraft/server"
 import { checkPerm, clamp, createThrottle, getInv, isCreative, playSound, reduceItem, RUNTIME, sumLoc, swing } from "../lib"
 const {
@@ -20,6 +20,7 @@ const {
 const LEVEL = 'composter_fill_level'
 const NAMESPACE = 'minecraft:'.length
 const throttled = createThrottle(8)
+const EQUIPPABLE = new Set(['minecraft:leather_helmet', 'minecraft:leather_chestplate', 'minecraft:leather_leggings', 'minecraft:leather_boots'])
 
 const composterSet = new Set<string>()
 const saveSet = () => world.setDynamicProperty(DATA_COMPOSTER_LOCATION, JSON.stringify([...composterSet]))
@@ -82,14 +83,21 @@ export const composter_playerInteractWithBlock = (data: PlayerInteractWithBlockB
     const { player, block, itemStack, isFirstEvent } = data
     if (player.isSneaking || !itemStack || block.typeId !== BLOCK_TYPEID) return
     if (!checkPerm(player)) return
-    if (throttled(player.id, isFirstEvent)) return
+    if (throttled(player.id, isFirstEvent, block)) return
 
     const itemID = itemStack.typeId
     const chance = ITEMS[itemID]
     if (!chance) return
+    if (itemStack.getComponent(ItemComponentTypes.Compostable)?.compostingChance) return
 
     const level = block.permutation.getState(LEVEL) as number
     if (level >= 7) return
+    const cancelVanilla = !!itemStack.getComponent(ItemComponentTypes.Food)
+        || !!BlockTypes.get(itemID)
+        || itemID === 'minecraft:string'
+        || itemID === 'minecraft:egg'
+        || itemID.endsWith('_egg')
+        || EQUIPPABLE.has(itemID)
     deferInteraction(data, (hand, current) => {
         if (!current) return
         if (!isCreative(player)) {
@@ -111,7 +119,7 @@ export const composter_playerInteractWithBlock = (data: PlayerInteractWithBlockB
             if (level === 6) ripenLater(block, dim, loc)
         } else playSound(dim, loc, SOUND_FILL)
 
-    })
+    }, { cancelVanilla })
 }
 
 export const composter_playerPlaceBlock = ({ block, dimension }: PlayerPlaceBlockAfterEvent) => (block?.typeId === BLOCK_TYPEID) && track(dimension, block)

@@ -1,7 +1,7 @@
-import { deferInteraction } from "../core/interaction"
+import { claimInteraction, deferInteraction, interactionKey } from "../core/interaction"
 import {
     type Block, type Player,
-    type PlayerInteractWithBlockBeforeEvent,
+    type PlayerInteractWithBlockBeforeEvent, type PlayerInteractWithBlockAfterEvent,
     BlockPermutation, system
 } from "@minecraft/server"
 import { checkPerm, createThrottle, isSolid, reduceItem, swing, isCreative, playSound, checkRandom, isAirOrLight } from "../lib"
@@ -10,14 +10,59 @@ type GrowthPlan = () => void
 type Grower = (block: Block, player: Player) => GrowthPlan | undefined
 
 const throttled = createThrottle(4)
+type NativeGrowth = { typeId: string, targets: Block[] }
+const nativeGrowth = new Map<string, Map<string, NativeGrowth>>()
+export const bonemeal_playerLeave = (id: string) => nativeGrowth.delete(id)
+export const bonemeal_playerInteractWithBlockAfter = (event: PlayerInteractWithBlockAfterEvent) => {
+    const pending = nativeGrowth.get(event.player.id)
+    const key = interactionKey(event)
+    const growth = pending?.get(key)
+    if (!pending || !growth) return
+    pending.delete(key)
+    if (!pending.size) nativeGrowth.delete(event.player.id)
+    if (!checkPerm(event.player) || event.block.typeId !== growth.typeId) return
+    for (const target of growth.targets) {
+        if (!target.isValid || target.typeId !== growth.typeId) break
+        puff(target, false, false)
+    }
+}
+
+const trackSugarCane = (event: PlayerInteractWithBlockBeforeEvent) => {
+    const { block, player } = event
+    let top = block
+    while (top.above()?.typeId === block.typeId) top = top.above()!
+    let height = 1
+    for (let b = top.below(); b?.typeId === block.typeId; b = b.below()) height++
+    const targets: Block[] = []
+    for (let i = 1; i <= 3 - height; i++) {
+        const target = top.above(i)
+        if (!target?.isAir) break
+        targets.push(target)
+    }
+    if (!targets.length || !claimInteraction(event)) return
+    const key = interactionKey(event)
+    const pending = nativeGrowth.get(player.id) ?? new Map<string, NativeGrowth>()
+    const growth = { typeId: block.typeId, targets }
+    pending.set(key, growth)
+    nativeGrowth.set(player.id, pending)
+    system.runTimeout(() => {
+        if (pending.get(key) === growth) pending.delete(key)
+        if (nativeGrowth.get(player.id) === pending && !pending.size) nativeGrowth.delete(player.id)
+    }, 1)
+}
+
 export const bonemeal_playerInteractWithBlock = (data: PlayerInteractWithBlockBeforeEvent) => {
     const { player, block, itemStack, isFirstEvent } = data
     if (itemStack?.typeId !== 'minecraft:bone_meal') return
     if (!checkPerm(player)) return
-    if (throttled(player.id, isFirstEvent)) return
+    if (throttled(player.id, isFirstEvent, block)) return
+    if (block.typeId === 'minecraft:reeds') return trackSugarCane(data)
 
     const grow = GROWERS[block.typeId]
     if (!grow) return
+    if (block.typeId.endsWith('_stem') &&
+        (block.permutation.getState('growth') !== 7 || block.permutation.getState('facing_direction') !== 0)) return
+    if (block.typeId === 'minecraft:nether_wart' && (block.permutation.getState('age') as number) >= 3) return
     deferInteraction(data, (hand, current) => {
         if (!current) return
         const apply = grow(block, player)
@@ -25,11 +70,11 @@ export const bonemeal_playerInteractWithBlock = (data: PlayerInteractWithBlockBe
         if (!isCreative(player) && !hand.write(reduceItem(current))) return
         apply()
         swing(player, hand.hand)
-    })
+    }, { cancelVanilla: false })
 }
 
 // helpers
-const puff = (at: Block, small = false) => {
+const puff = (at: Block, small = false, sound = true) => {
     const center = at.center()
     const { dimension } = at
 
@@ -39,27 +84,18 @@ const puff = (at: Block, small = false) => {
             center
         )
 
-        playSound(dimension, center, {
+        if (sound) playSound(dimension, center, {
             ID: 'item.bone_meal.use',
             PITCH: checkRandom([0.9, 1.1])
         })
     } catch { }
 }
 
-const shuffle = <T,>(arr: T[]): T[] => {
-    const a = [...arr]
-    for (let i = a.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [a[i], a[j]] = [a[j], a[i]]
-    }
-    return a
-}
-
 // cactus
 const CACTUS_FLOWER = { SMALL: .10, FULL: .25 }
 const isOK = (b?: Block): boolean =>
     !!b && b.isAir &&
-    [b.north(), b.south(), b.east(), b.west()].every(n => !n || !isSolid(n))
+    [b.north(), b.south(), b.east(), b.west()].every(n => !n || isAirOrLight(n) || !isSolid(n))
 
 const isFlowerOK = (b?: Block): boolean =>
     !!b && b.isAir &&
@@ -70,53 +106,46 @@ const cactus: Grower = (block, player) => {
     while (top.above()?.typeId === 'minecraft:cactus') top = top.above()!
 
     let height = 1
-    for (let b = top.below(); b?.typeId === 'minecraft:cactus'; b = b.below()) height++
+    let base = top
+    for (let b = top.below(); b?.typeId === 'minecraft:cactus'; b = b.below()) {
+        height++
+        base = b
+    }
 
-    let room = 0
-    while (room < 3 - height && isOK(top.above(room + 1))) room++
-
-    if (room === 0 && !isFlowerOK(top.above())) return undefined
-
-    let add: number
-    let flower: boolean
-
-    const chance = height >= 3 ? CACTUS_FLOWER.FULL : CACTUS_FLOWER.SMALL
-    flower = Math.random() < chance && isFlowerOK(top.above())
-    if (isCreative(player)) {
-        if (height >= 3) flower = isFlowerOK(top.above())
-        add = room
-    } else add = flower ? 0 : Math.min(room, 1)
+    const segments: Block[] = []
+    while (height + segments.length < 3) {
+        const next = top.above(segments.length + 1)
+        if (!next || !isOK(next)) break
+        segments.push(next)
+    }
+    const flower = top.above(segments.length + 1)
+    const canFlower = isFlowerOK(flower)
+    if (!segments.length && !canFlower) return
 
     return () => {
-        try {
-            let tip = top
-            for (let i = 1; i <= add; i++) {
-                const t = top.above(i)
-                if (!isOK(t)) break
-                t!.setType('minecraft:cactus')
-                puff(t!)
-                tip = t!
-            }
-            if (flower) {
-                const f = tip.above()
-                if (isFlowerOK(f)) {
-                    f!.setType('minecraft:cactus_flower')
-                    puff(f!, true)
-                }
-            }
-
-            if (add === 0 && !flower) puff(top, true)
-        } catch { }
+        puff(block)
+        if (segments.length && base.y !== block.y) puff(base, false, false)
+        for (const segment of segments) {
+            if (!isOK(segment)) return
+            segment.setType('minecraft:cactus')
+            puff(segment, false, false)
+        }
+        if (!flower || !canFlower || !isFlowerOK(flower)) return
+        const chance = height >= 3 ? CACTUS_FLOWER.FULL : CACTUS_FLOWER.SMALL
+        if ((height >= 3 && isCreative(player)) || Math.random() < chance) {
+            flower.setType('minecraft:cactus_flower')
+            puff(flower, false, false)
+        }
     }
 }
 
 // nether wart
-const netherWart: Grower = (block, player) => {
+const netherWart: Grower = (block) => {
     const age = block.permutation.getState('age') as number
     if (age >= 3) return undefined
-    const next = isCreative(player) ? 3 : age + 1
     return () => {
         try {
+            const next = Math.min(3, age + randInt(2, 5))
             block.setPermutation(block.permutation.withState('age', next))
             puff(block, true)
         } catch { }
@@ -146,34 +175,33 @@ const hanging: Grower = (block) => {
 
 // stem
 const SIDE: Record<number, (b: Block) => Block | undefined> = {
-    2: b => b.north(), 3: b => b.south(), 4: b => b.west(), 5: b => b.east()
+    2: b => b.north(),
+    3: b => b.south(),
+    4: b => b.west(),
+    5: b => b.east()
 }
 
 const isFruitSoil = (b?: Block): boolean =>
     !!b && (b.hasTag('dirt') || b.typeId === 'minecraft:farmland' || b.typeId === 'minecraft:grass_path')
 
-const stem = (fruit: string, chance = 0.9): Grower => (block, player) => {
+const stem = (fruit: string, chance = 0.5): Grower => (block) => {
     const perm = block.permutation
     if (perm.getState('growth') !== 7) return undefined
     if (perm.getState('facing_direction') !== 0) return undefined
 
-    const creative = isCreative(player)
-    const p = creative ? 1 : chance
-    const order = creative ? shuffle([2, 3, 4, 5]) : [2 + Math.floor(Math.random() * 4)]
+    const candidates = Object.entries(SIDE).flatMap(([facing, side]) => {
+        const target = side(block)
+        return target?.isAir && isFruitSoil(target.below()) ? [{ facing: Number(facing), target }] : []
+    })
+    if (!candidates.length) return undefined
 
     return () => {
+        if (Math.random() >= chance) return puff(block, true)
+        const { facing, target } = candidates[Math.floor(Math.random() * candidates.length)]!
         try {
-            puff(block, true)
-            if (Math.random() >= p) return
-            for (const facing of order) {
-                const target = SIDE[facing](block)
-                if (!target?.isAir) continue
-                if (!isFruitSoil(target.below())) continue
-                target.setType(fruit)
-                block.setPermutation(block.permutation.withState('facing_direction', facing))
-                puff(target)
-                return
-            }
+            target.setType(fruit)
+            block.setPermutation(block.permutation.withState('facing_direction', facing))
+            puff(target)
         } catch { }
     }
 }

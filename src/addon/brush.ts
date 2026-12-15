@@ -49,6 +49,18 @@ export const brush_playerInteractWithBlock = (data: PlayerInteractWithBlockBefor
 
     const { permutation, isWaterlogged } = block
     const states = permutation.getAllStates()
+    let next: BlockPermutation
+    try {
+        const base = BlockPermutation.resolve(target)
+        const copy = base.getAllStates()
+        for (const [name, value] of Object.entries(states)) {
+            if (!Object.prototype.hasOwnProperty.call(copy, name)) continue
+            if (typeof value === 'string' && value.includes('mossy')) continue
+            copy[name] = value
+        }
+        next = BlockPermutation.resolve(target, copy)
+        if (next.matches(typeId, states)) return
+    } catch { return }
     deferInteraction(data, (hand, cur) => {
         let changed = false
         try {
@@ -59,21 +71,6 @@ export const brush_playerInteractWithBlock = (data: PlayerInteractWithBlockBefor
             if (!block.permutation.matches(permutation.type.id, states) || block.isWaterlogged !== isWaterlogged) return
 
             if (cur?.typeId !== 'minecraft:brush') return
-
-            let next: BlockPermutation
-            try {
-                const base = BlockPermutation.resolve(target)
-                const copy = base.getAllStates()
-
-                for (const [name, value] of Object.entries(states)) {
-                    if (!Object.prototype.hasOwnProperty.call(copy, name)) continue
-                    if (typeof value === 'string' && value.includes('mossy')) continue
-                    copy[name] = value
-                }
-
-                next = BlockPermutation.resolve(target, copy)
-                if (next.matches(typeId, states)) return
-            } catch { return }
 
             block.setPermutation(next)
             changed = true
@@ -93,5 +90,5 @@ export const brush_playerInteractWithBlock = (data: PlayerInteractWithBlockBefor
             }
             if (DEBUG) console.warn('[BRUSH] failed to clean block', e)
         }
-    })
+    }, { cancelVanilla: false })
 }

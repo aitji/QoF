@@ -29,11 +29,22 @@ export const dye_playerInteractWithBlock = (data: PlayerInteractWithBlockBeforeE
     const shade = color === 'light_gray' && family === 'glazed_terracotta' ? 'silver' : color
     const target = `${namespace}:${shade}_${family}`
     if (target === block.typeId) return
-    if (!checkPerm(player) || throttled(player.id, isFirstEvent)) return
+    if (!checkPerm(player) || throttled(player.id, isFirstEvent, block)) return
 
-    try { BlockPermutation.resolve(target) } catch { return }
     const { permutation, isWaterlogged, dimension, location } = block
     const states = permutation.getAllStates()
+    let next: BlockPermutation
+    try {
+        const base = BlockPermutation.resolve(target)
+        const copy = base.getAllStates()
+        for (const [name, value] of Object.entries(states)) {
+            if (!Object.prototype.hasOwnProperty.call(copy, name)) continue
+            if (typeof value === 'string' && colorValue.has(value)) continue
+            copy[name] = value
+        }
+        next = BlockPermutation.resolve(target, copy)
+        if (next.matches(permutation.type.id, states)) return
+    } catch { return }
 
     deferInteraction(data, (hand, cur) => {
         let changed = false
@@ -48,21 +59,6 @@ export const dye_playerInteractWithBlock = (data: PlayerInteractWithBlockBeforeE
             if (!block.permutation.matches(permutation.type.id, states) || block.isWaterlogged !== isWaterlogged) return
 
             if (cur?.typeId !== itemStack.typeId) return
-
-            let next: BlockPermutation
-            try {
-                const base = BlockPermutation.resolve(target)
-                const copy = base.getAllStates()
-
-                for (const [name, value] of Object.entries(states)) {
-                    if (!Object.prototype.hasOwnProperty.call(copy, name)) continue
-                    if (typeof value === 'string' && colorValue.has(value)) continue
-                    copy[name] = value
-                }
-
-                next = BlockPermutation.resolve(target, copy)
-                if (next.matches(permutation.type.id, states)) return
-            } catch { return }
 
             block.setPermutation(next)
             changed = true
@@ -84,5 +80,5 @@ export const dye_playerInteractWithBlock = (data: PlayerInteractWithBlockBeforeE
             }
             if (DEBUG) console.warn('[DYE] failed to recolor block', e)
         }
-    })
+    }, { cancelVanilla: family === 'bed' || family === 'shulker_box' || family === 'cushion' })
 }

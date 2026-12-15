@@ -13,7 +13,7 @@ const {
 const throttled = createThrottle(BLOCK_INTERACTION_DELAY)
 export const waxedOff_playerInteractWithBlock = (data: PlayerInteractWithBlockBeforeEvent) => {
     const { block, player, itemStack, isFirstEvent } = data
-    if (throttled(player.id, isFirstEvent)) return
+    if (throttled(player.id, isFirstEvent, block)) return
     if (!checkPerm(player)) return
 
     if (!itemStack?.hasTag('minecraft:is_axe') || !block.typeId.endsWith('_sign')) return
@@ -36,5 +36,5 @@ export const waxedOff_playerInteractWithBlock = (data: PlayerInteractWithBlockBe
 
         const particles = checkRandom([15, 20])
         for (let i = 0; i < particles; i++) dim.spawnParticle("qof:wax_off", center)
-    })
+    }, { cancelVanilla: false })
 }

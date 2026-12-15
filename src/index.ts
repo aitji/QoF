@@ -4,7 +4,7 @@ import * as debug from "./core/debug"
 import * as cache from "./core/cache"
 import * as swing from "./core/swing"
 import * as pickup from "./core/pickup"
-import { cancelClaimedInteraction, interaction_playerLeave } from "./core/interaction"
+import { gateClaimedInteraction, interaction_playerLeave, isInteractionHandled } from "./core/interaction"
 import * as throttle from "./core/throttle"
 
 // light
@@ -14,7 +14,7 @@ import * as light_patcher from "./addon/light/patcher"
 import * as concrete from "./addon/water/entity"
 import * as cauldron from "./addon/water/cauldron"
 import * as splash from "./addon/water/splash"
-
+// misc
 import * as anvil from "./addon/anvil"
 import * as composter from "./addon/composter"
 import * as chest from "./addon/chest"
@@ -31,8 +31,8 @@ import * as sponge from "./addon/water/sponge"
 
 const {
     LIGHT, WATER_CONCRETE, CARRIED_CHEST, COMPOSTER, OPENABLE,
-    REPAIR_ANVIL, WAXED_OF, WATER_CAULDRON, BONEMEAL, HARVEST, DEBUG, FARMGUARD,
-    BRUSH_CLEANING, BLOCK_DYE
+    REPAIR_ANVIL, WAXED_OF, WATER_CAULDRON, BONEMEAL, HARVEST,
+    DEBUG, FARMGUARD, BRUSH_CLEANING, BLOCK_DYE
 } = RUNTIME
 const hopperComposter = COMPOSTER.ENABLED && COMPOSTER.WORK_WITH_HOPPER
 
@@ -40,13 +40,13 @@ type Hook<A extends unknown[]> = [enabled: boolean, handler: (...args: A) => voi
 const enabledOnly = <A extends unknown[]>(hooks: Hook<A>[]) => hooks.filter(([enabled]) => enabled).map(([, handler]) => handler)
 
 // gate-keeper
-const on = <E>(signal: { subscribe(callback: (event: E) => void): unknown }, hooks: Hook<[E]>[]) => {
+const on = <E extends object>(signal: { subscribe(callback: (event: E) => void): unknown }, hooks: Hook<[E]>[]) => {
     const handlers = enabledOnly(hooks)
     if (handlers.length === 0) return
 
     signal.subscribe(event => {
         for (const handle of handlers) {
-            if ((event as { cancel?: boolean }).cancel) break
+            if (isInteractionHandled(event) || (event as { cancel?: boolean }).cancel) break
             handle(event)
         }
     })
@@ -87,15 +87,12 @@ system.run(() => {
 
 // world handlers
 on(world.afterEvents.entityDie, [
-    [CARRIED_CHEST.ENABLED, ((d) =>
-        cache.getGameRule("keepInventory") === false &&
+    [CARRIED_CHEST.ENABLED && cache.getGameRule("keepInventory") === false,
+    ((d) =>
         d.deadEntity?.typeId === 'minecraft:player' &&
-        chest.chest_entityDie(d))
-    ],
-    [true, ((d) =>
-        cache.getGameRule("doMobLoot") === true &&
-        loots.loots_entityDie(d))
-    ]
+        chest.chest_entityDie(d)
+    )],
+    [cache.getGameRule("doMobLoot") === true, ((d) => loots.loots_entityDie(d))]
 ])
 
 on(world.afterEvents.entityRemove, [
@@ -104,7 +101,7 @@ on(world.afterEvents.entityRemove, [
     [true, pickup.helper_entityRemove],
 ])
 on(world.afterEvents.playerPlaceBlock, [
-    [true, light.light_playerPlaceBlock],
+    [LIGHT.ENABLED, light.light_playerPlaceBlock],
     [LIGHT.ENABLED, light_patcher.light_playerPlaceBlock],
     [CARRIED_CHEST.ENABLED, chest.chest_playerPlaceBlock],
     [hopperComposter, composter.composter_playerPlaceBlock],
@@ -116,7 +113,7 @@ on(world.beforeEvents.playerBreakBlock, [
     [HARVEST.ENABLED, harvest.harvest_playerBreakBlock],
 ])
 on(world.beforeEvents.playerInteractWithBlock, [
-    [true, cancelClaimedInteraction],
+    [true, gateClaimedInteraction],
     [LIGHT.ENABLED, light_patcher.light_playerInteractWithBlock], // patcher
     [BRUSH_CLEANING.ENABLED, brush.brush_playerInteractWithBlock],
     [BLOCK_DYE.ENABLED, dye.dye_playerInteractWithBlock],
@@ -130,6 +127,10 @@ on(world.beforeEvents.playerInteractWithBlock, [
     [WATER_CONCRETE.ENABLED, splash.splash_playerInteractWithBlock],
     [BONEMEAL.ENABLED, bonemeal.bonemeal_playerInteractWithBlock],
 ])
+on(world.afterEvents.playerInteractWithBlock, [
+    [OPENABLE.ENABLED, openable.openable_playerInteractWithBlockAfter],
+    [BONEMEAL.ENABLED, bonemeal.bonemeal_playerInteractWithBlockAfter],
+])
 on(world.afterEvents.entitySpawn, [
     [WATER_CONCRETE.ENABLED, concrete.powder_entitySpawn],
 ])
@@ -137,20 +138,22 @@ on(world.afterEvents.playerSpawn, [
     [true, cache.player_track_start],
     [true, ({ player, initialSpawn }) => {
         if (!initialSpawn) return
-
         cache.player_init_update(player)
     }],
 ])
 on(world.afterEvents.playerLeave, [
-    [true, ({ playerId }) => light.light_removeSource(playerId)],
     [true, cache.player_track_stop],
     [true, ({ playerId: id }) => {
+        light.light_removeSource(id)
         chest.chest_playerLeave(id)
         brush.brush_playerLeave(id)
         swing.swing_playerLeave(id)
         farmguard.farmguard_playerLeave(id)
         throttle.throttle_playerLeave(id)
         offhand.offhand_playerLeave(id)
+        openable.openable_playerLeave(id)
+        anvil.anvil_playerLeave(id)
+        bonemeal.bonemeal_playerLeave(id)
         interaction_playerLeave(id)
     }],
 ])

@@ -334,7 +334,6 @@ const pickUp = (player: Player, block: Block, hand: HandContext) => {
     const holdingEntity = spawnInv(player)
     holdingEntity.addTag(`type ${blockTypeId}`)
 
-    // Reserve the still-empty originating hand before moving any contents.
     if (!hand.write(buildCarryItem(blockTypeId, player))) {
         holdingEntity.remove()
         return
@@ -372,13 +371,14 @@ export const chest_playerInteractWithBlock = (data: PlayerInteractWithBlockBefor
         return
     }
     if (!player.isSneaking || itemStack || !checkPerm(player) || !getInv(block)) return
+    if (block.typeId.includes('lit_') || block.typeId === 'minecraft:jukebox' || !getInv(player)?.container) return
     deferInteraction(data, hand => {
         try { pickUp(player, block, hand) }
         catch (e) {
             dropCarry(player)
             debug(`§cContainer pickup error: ${e}`)
         }
-    }, 1)
+    }, { cancelVanilla: true, delay: 1 })
 }
 
 export const chest_playerPlaceBlock = (event: PlayerPlaceBlockAfterEvent) => {

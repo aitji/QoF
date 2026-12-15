@@ -1,4 +1,4 @@
-import { deferInteraction } from "../core/interaction"
+import { claimInteraction, deferInteraction, interactionHand, interactionKey, reportedHand, type HandContext } from "../core/interaction"
 import {
     type PlayerInteractWithBlockBeforeEvent,
     type Direction,
@@ -23,24 +23,40 @@ function getCache(typeId: string, direction: Direction): BlockPermutation | null
 }
 
 const throttled = createThrottle(REPAIR_HELD_DELAY)
+const repairing = new Map<string, Pick<HandContext, 'slot' | 'hand' | 'hotbar'> & { key: string }>()
+export const anvil_playerLeave = (id: string) => repairing.delete(id)
 export const anvil_playerInteractWithBlock = (data: PlayerInteractWithBlockBeforeEvent) => {
     const { player, itemStack, isFirstEvent, block } = data
+    const held = repairing.get(player.id)
+    const holding = !isFirstEvent && held?.key === interactionKey(data) &&
+        Object.prototype.hasOwnProperty.call(REPAIRABLE_ANVIL, block.typeId) &&
+        (held.hand !== 'main' || held.hotbar === player.selectedSlotIndex) &&
+        (!reportedHand(data) || reportedHand(data) === held.slot) &&
+        (!itemStack || itemStack.typeId === ITEM_TYPEID) && !player.isSneaking && checkPerm(player)
+    if (!holding) repairing.delete(player.id)
+    const suppressHeld = () => {
+        if (holding && claimInteraction(data))
+            data.cancel = true
+    }
+
+    if (holding && (!itemStack || !REPAIRABLE_ANVIL[block.typeId])) return suppressHeld()
     if (itemStack?.typeId !== ITEM_TYPEID || player.isSneaking) return
 
-    if (throttled(player.id, isFirstEvent)) return
     if (!checkPerm(player)) return
 
     const currType = block.typeId
     const nextType = REPAIRABLE_ANVIL[currType]
     if (!nextType) return
+    if (throttled(player.id, isFirstEvent, block)) return suppressHeld()
 
     const state = block.permutation.getState('minecraft:cardinal_direction') as Direction
-    if (!state) return
+    if (!state) return suppressHeld()
+    const anvilPerm = getCache(nextType, state)
+    if (!anvilPerm) return suppressHeld()
+    const origin = interactionHand(data)
+    if (!origin) return suppressHeld()
 
-    deferInteraction(data, (hand, current) => {
-        const anvilPerm = getCache(nextType, state)
-        if (!anvilPerm) return
-
+    const started = deferInteraction(data, (hand, current) => {
         const feedback = () => {
             block.setPermutation(anvilPerm)
 
@@ -54,5 +70,7 @@ export const anvil_playerInteractWithBlock = (data: PlayerInteractWithBlockBefor
         if (isCreative(player)) return feedback()
 
         if (current && hand.write(reduceItem(current))) feedback()
-    })
+    }, { cancelVanilla: true })
+    if (started) repairing.set(player.id, { key: interactionKey(data), slot: origin.slot, hand: origin.hand, hotbar: origin.hotbar })
+    else suppressHeld()
 }

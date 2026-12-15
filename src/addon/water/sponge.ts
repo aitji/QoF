@@ -29,7 +29,17 @@ export const sponge_playerInteractWithBlock = (data: PlayerInteractWithBlockBefo
     if (blockId !== 'minecraft:cauldron') return
 
     if (!checkPerm(player)) return
-    if (throttled(player.id, isFirstEvent)) return
+    if (throttled(player.id, isFirstEvent, block)) return
+    const canSwap = () => {
+        const fluid = block.getComponent(BlockComponentTypes.FluidContainer)
+        if (!fluid) return false
+        const level = fluid.fillLevel
+        return (
+            level <= 0 ||
+            block.permutation.getState('cauldron_liquid') === 'water'
+        ) && (isWet ? level < 6 : level > 0)
+    }
+    if (!canSwap()) return
 
     const { permutation, dimension, location } = block
     const states = permutation.getAllStates()
@@ -37,7 +47,6 @@ export const sponge_playerInteractWithBlock = (data: PlayerInteractWithBlockBefo
     deferInteraction(data, (hand, cur) => {
         let changed = false
         try {
-
             if (!player.isValid) return
             if (!checkPerm(player)) return
 
@@ -48,14 +57,9 @@ export const sponge_playerInteractWithBlock = (data: PlayerInteractWithBlockBefo
 
             if (!cur || cur.typeId !== typeId) return
 
-            const fluid = block.getComponent(BlockComponentTypes.FluidContainer)
-            if (!fluid) return
-
-            const level = fluid.fillLevel
-            const fluidType = level > 0 ? fluid.getFluidType() : undefined
-
-            if (!isWet && level <= 0) return
-            if (level > 0 && fluidType !== FluidType.Water) return
+            if (!canSwap()) return
+            const fluid = block.getComponent(BlockComponentTypes.FluidContainer)!
+            if (fluid.fillLevel > 0 && fluid.getFluidType() !== FluidType.Water) return
 
             const next = isCreative(player) ? undefined : swapSponge(cur, isWet)
             const stacked = cur.amount > 1
@@ -73,5 +77,5 @@ export const sponge_playerInteractWithBlock = (data: PlayerInteractWithBlockBefo
         } catch {
             if (changed) block.setPermutation(permutation)
         }
-    })
+    }, { cancelVanilla: true })
 }

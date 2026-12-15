@@ -4,7 +4,6 @@ import {
     ItemStack, LiquidType,
     PlayerPlaceBlockAfterEvent,
 } from "@minecraft/server"
-import { type BlockStateSuperset } from "@minecraft/vanilla-data"
 import { addItem, applyItemDamage, checkPerm, checkRandom, createThrottle, isCreative, neighbour, permOf, pickupCooldown, playSound, reduceItem, RUNTIME, sumLoc, swing } from "../../lib"
 import { isManagedLight, suppressLight } from "./core"
 const {
@@ -84,6 +83,7 @@ const dirtCheck = (data: PlayerInteractWithBlockBeforeEvent, item: ItemStack) =>
 
     const shovel = item.hasTag('minecraft:is_shovel')
     if (!shovel && !item.hasTag('minecraft:is_hoe')) return
+    if (shovel ? block.typeId === 'minecraft:grass_path' || block.typeId === 'minecraft:farmland' : NO_TILL.has(block.typeId)) return
 
     const above = block.above()
     if (!above || !isManagedLight(above)) return
@@ -96,7 +96,7 @@ const dirtCheck = (data: PlayerInteractWithBlockBeforeEvent, item: ItemStack) =>
             if (changed && !hand.write(damaged)) return
         }
         if (shovel ? makePath(block, above) : till(block)) swing(player, hand.hand)
-    })
+    }, { cancelVanilla: true })
 }
 
 const placeCrop = (block: Block, id: string) => {
@@ -123,7 +123,7 @@ const seedCheck = (data: PlayerInteractWithBlockBeforeEvent, item: ItemStack) =>
         if (!placeCrop(above, seed.asBlock)) return
         swing(player, hand.hand)
         playSound(block.dimension, block.center(), SEED_SOUND[seed.sound])
-    })
+    }, { cancelVanilla: true })
 }
 
 // flint and steel + fire charge
@@ -134,12 +134,16 @@ const fireCheck = (data: PlayerInteractWithBlockBeforeEvent, item: ItemStack) =>
 
     const target = neighbour(block, blockFace)
     if (!target || !isManagedLight(target)) return
+    const canIgnite = () => {
+        const below = target.below()
+        return !!below && !below.permutation.canBeDestroyedByLiquidSpread(LiquidType.Water) && isManagedLight(target)
+    }
+    if (!canIgnite()) return
 
     deferInteraction(data, (hand, current) => {
         if (!current) return
         try {
-            const below = target.below()
-            if (!below || below.permutation.canBeDestroyedByLiquidSpread(LiquidType.Water) || !isManagedLight(target)) return
+            if (!canIgnite()) return
             if (!isCreative(player)) {
                 if (fireSound.REDUCE_ITEM) {
                     if (!hand.write(reduceItem(current))) return
@@ -153,12 +157,12 @@ const fireCheck = (data: PlayerInteractWithBlockBeforeEvent, item: ItemStack) =>
         } catch { return }
         playSound(target.dimension, target.center(), fireSound)
         swing(player, hand.hand)
-    })
+    }, { cancelVanilla: true })
 }
 
 export const light_playerInteractWithBlock = (data: PlayerInteractWithBlockBeforeEvent) => {
-    const { player, itemStack, isFirstEvent } = data
-    if (throttled(player.id, isFirstEvent)) return
+    const { player, block, itemStack, isFirstEvent } = data
+    if (throttled(player.id, isFirstEvent, block)) return
     if (!checkPerm(player) || !itemStack) return
 
     dirtCheck(data, itemStack)
