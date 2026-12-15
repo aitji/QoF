@@ -107,7 +107,7 @@ body:
       label: Steps to Reproduce
       description: Exact steps to trigger the bug in-game
       value: |
-        1. Load a Bedrock world with Beta APIs enabled
+        1. Load a Bedrock world with QoF add-on
         2. 
         3. 
     validations:
