@@ -3,7 +3,7 @@ import {
     type PlayerInteractWithBlockBeforeEvent,
     BlockPermutation, GameMode, system
 } from "@minecraft/server"
-import { applyItemDamage, checkPerm, disSqu, RUNTIME } from "../lib"
+import { applyItemDamage, checkPerm, disSqu, floorLoc, RUNTIME, sumLoc } from "../lib"
 
 const { DEBUG, BRUSH_CLEANING: { DURABILITY, BRUSH_TICK, BRUSH_GAP } } = RUNTIME
 const progress = new Map<string, { key: string, start: number, last: number }>()
@@ -69,10 +69,10 @@ export const brush_playerInteractWithBlock = (data: PlayerInteractWithBlockBefor
             if (mode !== GameMode.Survival && mode !== GameMode.Creative) return
             if (player.dimension.id !== dimension.id || disSqu(player.location, location) > 64) return
             if (!block.permutation.matches(permutation.type.id, states) || block.isWaterlogged !== isWaterlogged) return
-
             if (cur?.typeId !== 'minecraft:brush') return
 
             block.setPermutation(next)
+            block.dimension.spawnParticle('qof:crop_growth_emitter', block.center())
             changed = true
             if (block.isWaterlogged !== isWaterlogged) block.setWaterlogged(isWaterlogged)
 
