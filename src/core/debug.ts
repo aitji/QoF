@@ -10,7 +10,7 @@ const { DEBUG, DISABLED_COMMANDFEEDBACK } = RUNTIME
 import * as cache from "./cache"
 
 const QOF_INFORMATION = {
-    version: { qof: '1.7.0' },
+    version: { qof: '1.7.1' },
     license: 'QoF Noncommercial License 1.0',
     dependencies: { '@minecraft/server': '^2.12.0' },
     authors: ['aitji', 'pickerth-12'],
