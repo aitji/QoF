@@ -23,7 +23,7 @@ export type SoundDef = { ID: string, VOLUME?: number | number[], PITCH?: number 
 export const debug = (message: string) => DEBUG && world.sendMessage(message)
 export const rand = (min: number, max: number) => Math.random() * (max - min) + min
 export const checkRandom = (value: number | number[]) => Array.isArray(value) ? rand(value[0], value[1]) : value
-export const clamp = (n: number, min: number = 0, max: number = 8) => Math.max(min, Math.min(max, Math.ceil(n)))
+export const clamp = (n: number, min: number = 0, max: number = 8) => Math.max(min, Math.min(max, Math.floor(n)))
 export const disSqu = (a: Vector3, b: Vector3) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z - b.z) ** 2
 export const sumLoc = (a: Vector3, b: Vector3): Vector3 => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z })
 export const floorLoc = (loc: Vector3): Vector3 => ({ x: Math.floor(loc.x), y: Math.floor(loc.y), z: Math.floor(loc.z) })

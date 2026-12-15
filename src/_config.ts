@@ -48,6 +48,8 @@ export const SETTINGS = Object.freeze({
         LIGHT_FIRE_LEVEL: 10,
         LIGHT_PENDING_BATCH: 64,
         LIGHT_PLAYER_BATCH: 64,
+        LIGHT_QUERY_BATCH: 4,
+        LIGHT_FRAME_BATCH: 16,
         LIGHT_PRIORITY: 'brightest',
         LIGHT_BLOCK: 'qof:light_block',
         VANILLA_LIGHT: 'minecraft:light_block',

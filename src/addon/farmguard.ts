@@ -104,10 +104,11 @@ function findProtected(player: Player, reach: number, vx: number, vz: number): s
             checked.add(key)
 
             for (let by = topY; by >= bottomY; by--) {
-                if (DEBUG) dim.spawnParticle('minecraft:redstone_ore_dust_particle', { x: px + dx, y: by + .1, z: pz + dz })
                 let block
-                try { block = dim.getBlock({ x: bx, y: by, z: bz }) }
-                catch { break }
+                try {
+                    block = dim.getBlock({ x: bx, y: by, z: bz })
+                    if (DEBUG) dim.spawnParticle('minecraft:redstone_ore_dust_particle', { x: px + dx, y: by + .1, z: pz + dz })
+                } catch { break }
 
                 if (!block) break
                 if (PROTECTED.has(block.typeId)) return block.typeId

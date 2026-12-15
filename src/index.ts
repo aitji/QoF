@@ -55,8 +55,9 @@ const on = <E>(signal: { subscribe(callback: (event: E) => void): unknown }, hoo
 // tick
 system.run(() => {
     const everyTick = enabledOnly<[number]>([
-        [LIGHT.ENABLED, light.light_pending],
+        [true, light.light_pending],
         [LIGHT.ENABLED, light.light_processFrames],
+        [LIGHT.ENABLED, light.light_entities],
         [WATER_CONCRETE.ENABLED, concrete.powder_pending],
         [WATER_CONCRETE.ENABLED, splash.splash_pending],
         [hopperComposter, composter.composter_pending],
@@ -79,6 +80,7 @@ system.run(() => {
             if (isCacheUp) cache.update("player", player.id, { permissionLevel: player.playerPermissionLevel })
         }
 
+        light.light_flush()
         if (DEBUG) debug.debug_pending()
     }, RUNTIME.INTERVAL_DELAY)
 })
@@ -102,7 +104,7 @@ on(world.afterEvents.entityRemove, [
     [true, pickup.helper_entityRemove],
 ])
 on(world.afterEvents.playerPlaceBlock, [
-    [LIGHT.ENABLED, light.light_playerPlaceBlock],
+    [true, light.light_playerPlaceBlock],
     [LIGHT.ENABLED, light_patcher.light_playerPlaceBlock],
     [CARRIED_CHEST.ENABLED, chest.chest_playerPlaceBlock],
     [hopperComposter, composter.composter_playerPlaceBlock],
@@ -140,6 +142,7 @@ on(world.afterEvents.playerSpawn, [
     }],
 ])
 on(world.afterEvents.playerLeave, [
+    [true, ({ playerId }) => light.light_removeSource(playerId)],
     [true, cache.player_track_stop],
     [true, ({ playerId: id }) => {
         chest.chest_playerLeave(id)
@@ -152,6 +155,7 @@ on(world.afterEvents.playerLeave, [
     }],
 ])
 on(world.afterEvents.playerHotbarSelectedSlotChange, [[true, cache.player_playerHotbarSelectedSlotChange]])
+on(world.afterEvents.playerDimensionChange, [[true, ({ player }) => light.light_removeSource(player.id)]])
 on(world.afterEvents.playerGameModeChange, [[true, cache.player_gamemode_update]])
 on(world.afterEvents.gameRuleChange, [[true, cache.gamerule_update]])
 on(world.afterEvents.pistonActivate, [[hopperComposter, composter.composter_pistonActivate]])
