@@ -236,7 +236,7 @@
       "type": "toggle",
       "text": "§7Double-sneak to swap items between your mainhand and offhand",
       "name": "qof:OFFHAND_SWAP.ENABLED",
-      "default": true
+      "default": false
     },
     {
       "type": "toggle",
