@@ -262,6 +262,13 @@ export const SETTINGS = Object.freeze({
         KICK_TICK: 2,
     },
 
+    OFFHAND: {
+        ENABLED: true,
+        DOUBLE_SNEAK_WINDOW_MOBILE: 20,
+        DOUBLE_SNEAK_WINDOW_CONSOLE: 16,
+        DOUBLE_SNEAK_WINDOW_DEFAULT: 12,
+    },
+
     HARVEST: {
         PLANT_LEVEL: {
             'minecraft:wheat': { level: 7, seed: 'minecraft:wheat_seeds' },

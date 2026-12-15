@@ -234,6 +234,12 @@
     },
     {
       "type": "toggle",
+      "text": "§7Double-sneak to swap items between your mainhand and offhand",
+      "name": "qof:OFFHAND_SWAP.ENABLED",
+      "default": true
+    },
+    {
+      "type": "toggle",
       "text": "§7Allow bonemeal expansion §8(e.g. cactus)",
       "name": "qof:BONEMEAL.ENABLED",
       "default": true

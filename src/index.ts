@@ -18,6 +18,7 @@ import * as splash from "./addon/water/splash"
 import * as anvil from "./addon/anvil"
 import * as composter from "./addon/composter"
 import * as chest from "./addon/chest"
+import * as offhand from "./addon/swap"
 import * as harvest from "./addon/harvest"
 import * as openable from "./addon/openable/core"
 import * as waxedOff from "./addon/waxedOff"
@@ -65,6 +66,7 @@ system.run(() => {
         [LIGHT.ENABLED, light.light_player],
         [FARMGUARD.ENABLED, farmguard.farmguard_player],
         [CARRIED_CHEST.ENABLED, chest.chest_player],
+        [true, offhand.offhand_player]
     ])
 
     system.runInterval(() => {
@@ -145,6 +147,7 @@ on(world.afterEvents.playerLeave, [
         swing.swing_playerLeave(id)
         farmguard.farmguard_playerLeave(id)
         throttle.throttle_playerLeave(id)
+        offhand.offhand_playerLeave(id)
         interaction_playerLeave(id)
     }],
 ])
