@@ -48,7 +48,7 @@ export const farmguard_player = (player: Player) => {
     const effect = player.getEffect(SLOW_FALLING)
     if (effect && (!state.block || effect.duration >= CHECK_INTERVAL)) return
 
-    const landing = findProtected(dimension, location, vec, isOnGround)
+    const landing = findPro(dimension, location, vec, isOnGround)
     if (!landing) return
 
     const conY = landing.block.y + landing.faceLocation.y
@@ -62,7 +62,7 @@ export const farmguard_player = (player: Player) => {
     }
 }
 
-function findProtected(dim: Dimension, loc: Vector3, vec: Vector3, onGround: boolean) {
+const findPro = (dim: Dimension, loc: Vector3, vec: Vector3, onGround: boolean) => {
     const tick = onGround ? LOOKAHEAD_TICKS : CHECK_INTERVAL + LOOKAHEAD_TICKS
     const drop = onGround ? 0.5 : -vec.y * tick + 1.5
     const dx = vec.x * tick
@@ -86,7 +86,7 @@ function findProtected(dim: Dimension, loc: Vector3, vec: Vector3, onGround: boo
     }
 }
 
-function land(player: Player, location: Vector3, vy: number, distance: number, blockTypeId: string) {
+const land = (player: Player, location: Vector3, vy: number, distance: number, blockTypeId: string) => {
     const fx = PROTECTED.get(blockTypeId)
     if (!fx) return
 
