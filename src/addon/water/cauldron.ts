@@ -83,7 +83,7 @@ const DYEABLE: Dyeable[] = [
         clean: id => `minecraft:white_concrete${powder(id)}`,
     },
     {
-        match: id => id.includes('glass'),
+        match: id => id !== 'minecraft:glass_bottle' && id.includes('glass'),
         dyed: (id, dye) => `minecraft:${dye}_stained_glass${pane(id)}`,
         clean: id => `minecraft:glass${pane(id)}`,
     },
@@ -158,6 +158,7 @@ export const cauldron_playerInteractWithBlock = (data: PlayerInteractWithBlockBe
     if (throttled(player.id, isFirstEvent, block)) return
     if (!checkPerm(player)) return
     if (!itemStack || block.typeId !== 'minecraft:cauldron') return
+    if (!itemStack.typeId.startsWith('minecraft:')) return
     if (block.permutation.getState('cauldron_liquid') !== 'water') return
 
     const fluid = block.getComponent(BlockComponentTypes.FluidContainer)
