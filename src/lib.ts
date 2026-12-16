@@ -20,7 +20,11 @@ export const OPPOSITE: Record<Dir, Dir> = { north: 'south', south: 'north', east
 export type SoundDef = { ID: string, VOLUME?: number | number[], PITCH?: number | number[] }
 
 // helpers
-export const debug = (message: string, player?: Player) => DEBUG && player ? player.sendMessage(message) : world.sendMessage(message)
+export const debug = (message: string|number|boolean, player?: Player) => {
+    const bc = () => DEBUG && player ? player.sendMessage(message.toString()) : world.sendMessage(message.toString())
+    try { bc() }
+    catch { system.run(() => bc()) }
+}
 export const rand = (min: number, max: number) => Math.random() * (max - min) + min
 export const checkRandom = (value: number | number[]) => Array.isArray(value) ? rand(value[0], value[1]) : value
 export const clamp = (n: number, min: number = 0, max: number = 8) => Math.max(min, Math.min(max, Math.floor(n)))

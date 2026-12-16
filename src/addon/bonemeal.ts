@@ -4,7 +4,7 @@ import {
     type PlayerInteractWithBlockBeforeEvent, type PlayerInteractWithBlockAfterEvent,
     BlockPermutation, system
 } from "@minecraft/server"
-import { checkPerm, createThrottle, isSolid, reduceItem, swing, isCreative, playSound, checkRandom, isAirOrLight } from "../lib"
+import { checkPerm, createThrottle, isSolid, reduceItem, swing, isCreative, playSound, checkRandom, isAirOrLight, debug } from "../lib"
 
 type GrowthPlan = () => void
 type Grower = (block: Block, player: Player) => GrowthPlan | undefined
@@ -140,12 +140,13 @@ const cactus: Grower = (block, player) => {
 }
 
 // nether wart
-const netherWart: Grower = (block) => {
+const netherWart: Grower = (block, player) => {
     const age = block.permutation.getState('age') as number
     if (age >= 3) return undefined
     return () => {
         try {
-            const next = Math.min(3, age + randInt(2, 5))
+            const ran = isCreative(player) ? 5 : randInt(2, 5)
+            const next = Math.min(3, age + ran)
             block.setPermutation(block.permutation.withState('age', next))
             puff(block, true)
         } catch { }
@@ -184,7 +185,7 @@ const SIDE: Record<number, (b: Block) => Block | undefined> = {
 const isFruitSoil = (b?: Block): boolean =>
     !!b && (b.hasTag('dirt') || b.typeId === 'minecraft:farmland' || b.typeId === 'minecraft:grass_path')
 
-const stem = (fruit: string, chance = 0.5): Grower => (block) => {
+const stem = (fruit: string, chance = 0.5): Grower => (block, player) => {
     const perm = block.permutation
     if (perm.getState('growth') !== 7) return undefined
     if (perm.getState('facing_direction') !== 0) return undefined
@@ -196,7 +197,8 @@ const stem = (fruit: string, chance = 0.5): Grower => (block) => {
     if (!candidates.length) return undefined
 
     return () => {
-        if (Math.random() >= chance) return puff(block, true)
+        const gm = isCreative(player)
+        if (!gm && Math.random() >= chance) return puff(block, true)
         const { facing, target } = candidates[Math.floor(Math.random() * candidates.length)]!
         try {
             target.setType(fruit)
@@ -365,8 +367,10 @@ const GROWERS: Record<string, Grower> = {
     'minecraft:cactus': cactus,
     'minecraft:nether_wart': netherWart,
     'minecraft:vine': hanging,
+
     'minecraft:melon_stem': stem('minecraft:melon_block'),
     'minecraft:pumpkin_stem': stem('minecraft:pumpkin'),
+
     'minecraft:chorus_flower': chorusFlower,
     'minecraft:chorus_plant': chorusPlant,
 }
