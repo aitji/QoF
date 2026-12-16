@@ -43,7 +43,7 @@ export const SETTINGS = Object.freeze({
     LIGHT: {
         DECAY_LIGHT_TICK: 2,
         LIGHT_REDUCE_LINEAR: 2,
-        LIGHT_RENDER_RADIUS: 32,
+        LIGHT_RENDER_RADIUS: 164,
         LIGHT_RENDER_PER_PLAYER: 12,
         LIGHT_FIRE_LEVEL: 10,
         LIGHT_PENDING_BATCH: 64,
