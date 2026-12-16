@@ -17,7 +17,7 @@ import * as splash from "./addon/water/splash"
 // misc
 import * as anvil from "./addon/anvil"
 import * as composter from "./addon/composter"
-import * as chest from "./addon/chest"
+import * as chest from "./addon/chest/core"
 import * as offhand from "./addon/swap"
 import * as harvest from "./addon/harvest"
 import * as openable from "./addon/openable/core"
@@ -54,6 +54,7 @@ const on = <E extends object>(signal: { subscribe(callback: (event: E) => void):
 
 // tick
 system.run(() => {
+    // init
     const everyTick = enabledOnly<[number]>([
         [true, light.light_pending],
         [LIGHT.ENABLED, light.light_processFrames],
@@ -70,12 +71,19 @@ system.run(() => {
         [true, offhand.offhand_player]
     ])
 
+    // init player loop
+    if (CARRIED_CHEST.ENABLED) { // <swap logic when module>1
+        for (const player of cache.getCachedPlayers()) chest.chest_loadCarry(player)
+    }
+
+    // interval loop
     system.runInterval(() => {
         const tick = system.currentTick
+        const players = cache.getCachedPlayers()
         const isCacheUp = tick % 1200 === 0
 
         for (const run of everyTick) run(tick)
-        for (const player of cache.getCachedPlayers()) {
+        for (const player of players) {
             for (const run of perPlayer) run(player, tick)
             if (isCacheUp) cache.update("player", player.id, { permissionLevel: player.playerPermissionLevel })
         }
@@ -136,6 +144,7 @@ on(world.afterEvents.entitySpawn, [
 ])
 on(world.afterEvents.playerSpawn, [
     [true, cache.player_track_start],
+    [CARRIED_CHEST.ENABLED, chest.chest_playerSpawn],
     [true, ({ player, initialSpawn }) => {
         if (!initialSpawn) return
         cache.player_init_update(player)

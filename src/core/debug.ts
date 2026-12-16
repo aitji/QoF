@@ -108,7 +108,7 @@ export const debug_pending = () => {
 
     for (const id of ids) {
         const val = world.getDynamicProperty(id)
-        score(`§7${id.slice(0, 16)}`, typeof val === "number" ? val : typeof val === "boolean" ? (val ? 1 : 0) : typeof val === "string" ? val.length : typeof val === "object" ? 1 : -1)
+        score(`§t§i§m§e§7${id.slice(0, 16)}`, typeof val === "number" ? val : typeof val === "boolean" ? (val ? 1 : 0) : typeof val === "string" ? val.length : typeof val === "object" ? 1 : -1)
     }
 }
 

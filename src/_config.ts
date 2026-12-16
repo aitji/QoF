@@ -238,7 +238,8 @@ export const SETTINGS = Object.freeze({
     },
 
     CARRIED_CHEST: {
-        CARRY_TAG: 'carrying',
+        BARE_COPPER_CHEST: 'minecraft:copper_chest',
+        STORAGE: 'qof:chest.storage',
         MAX_DISPLAY: 5,
         APPLY_IMPULSE: { // in water
             ENABLED: true,

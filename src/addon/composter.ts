@@ -6,7 +6,7 @@ import {
     type PlayerPlaceBlockAfterEvent,
     BlockTypes, ItemComponentTypes, ItemStack, system, world
 } from "@minecraft/server"
-import { checkPerm, clamp, createThrottle, getInv, isCreative, playSound, reduceItem, RUNTIME, sumLoc, swing } from "../lib"
+import { cache, checkPerm, clamp, createThrottle, getInv, isCreative, playSound, reduceItem, RUNTIME, sumLoc, swing } from "../lib"
 const {
     COMPOSTER: {
         ENABLED, WORK_WITH_HOPPER, BLOCK_TYPEID, ITEMS, SOUND_FILL_SUCCESS,
@@ -15,7 +15,6 @@ const {
         PARTICLE_FILL_SUCCESS, DATA_COMPOSTER_LOCATION, SOUND_FILL_BONEMEAL
     }
 } = RUNTIME
-// todo: add dim support + migration
 
 const LEVEL = 'composter_fill_level'
 const NAMESPACE = 'minecraft:'.length
@@ -31,7 +30,7 @@ const saveLoss = (data: Record<string, 1>) => world.setDynamicProperty(DATA_LOSS
 const locKey = (dim: Dimension, { x, y, z }: Vector3) => `${dim.id.slice(NAMESPACE)}:${x}:${y}:${z}`
 const parseKey = (key: string) => {
     const [dim, x, y, z] = key.split(':')
-    return { dimension: world.getDimension(dim), loc: { x: +x, y: +y, z: +z } }
+    return { dimension: cache.getCachedDimension(dim), loc: { x: +x, y: +y, z: +z } }
 }
 const isStew = (id: string) => id.endsWith('_stew') || id.endsWith('_soup')
 const setLevel = (block: Block, level: number) => block.setPermutation(block.permutation.withState(LEVEL, clamp(level)))

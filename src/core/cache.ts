@@ -156,7 +156,7 @@ export const getGameRule = (rule: TrackedGameRule): boolean | number | null => {
 }
 
 export const getCachedPlayers = (): Player[] => cachedPlayers
-export const getCachedDimension = (dimensionId: string): Dimension | null => {
+export const getCachedDimension = (dimensionId: string, fallback = "minecraft:overworld"): Dimension => {
     const cached = cachedDimensions.get(dimensionId)
     if (cached) return cached
 
@@ -166,6 +166,6 @@ export const getCachedDimension = (dimensionId: string): Dimension | null => {
         return dim
     } catch (e) {
         if (DEBUG) console.warn(`[cache] dimension "${dimensionId}" not found`)
-        return null
+        return cachedDimensions.get(fallback) ?? world.getDimension(fallback)
     }
 }
