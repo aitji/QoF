@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-15T18:27:55.787Z",
+  "fetchedAt": "2026-12-16T11:04:49.260Z",
   "screenshots": [
     {
       "id": 2099214,
@@ -278,23 +278,11 @@
   },
   "summary": "A Minecraft Bedrock addon that adds small vanilla-friendly features. Each module is configurable through the in-game pack settings panel.",
   "status": 4,
-  "downloadCount": 30330,
+  "downloadCount": 30340,
   "favoriteCount": 103,
   "isFeatured": false,
   "primaryCategoryId": 8830,
   "categories": [
-    {
-      "id": 4994,
-      "gameId": 78022,
-      "name": "Realistic",
-      "slug": "realistic",
-      "url": "https://www.curseforge.com/minecraft-bedrock/addons/texture-packs/realistic",
-      "iconUrl": "https://media.forgecdn.net/avatars/411/204/637629020069206170.png",
-      "dateModified": "2024-02-11T14:06:11.48Z",
-      "isClass": false,
-      "classId": 4984,
-      "parentCategoryId": 4987
-    },
     {
       "id": 8830,
       "gameId": 78022,
@@ -330,6 +318,18 @@
       "isClass": false,
       "classId": 4984,
       "parentCategoryId": 4984
+    },
+    {
+      "id": 4994,
+      "gameId": 78022,
+      "name": "Realistic",
+      "slug": "realistic",
+      "url": "https://www.curseforge.com/minecraft-bedrock/addons/texture-packs/realistic",
+      "iconUrl": "https://media.forgecdn.net/avatars/411/204/637629020069206170.png",
+      "dateModified": "2024-02-11T14:06:11.48Z",
+      "isClass": false,
+      "classId": 4984,
+      "parentCategoryId": 4987
     },
     {
       "id": 8835,
@@ -372,7 +372,7 @@
       "gameId": 78022,
       "modId": 1500007,
       "isAvailable": true,
-      "displayName": "QoF 1.6.1",
+      "displayName": "QoF 1.6.1 - 26.50+",
       "fileName": "QoF-1.6.1.mcaddon",
       "releaseType": 2,
       "fileStatus": 4,
@@ -388,7 +388,7 @@
       ],
       "fileDate": "2026-11-14T15:11:01.777Z",
       "fileLength": 286534,
-      "downloadCount": 131,
+      "downloadCount": 139,
       "fileSizeOnDisk": 573428,
       "downloadUrl": "https://edge.forgecdn.net/files/9611/948/QoF-1.6.1.mcaddon",
       "gameVersions": [
@@ -436,7 +436,7 @@
       "gameId": 78022,
       "modId": 1500007,
       "isAvailable": true,
-      "displayName": "QoF 1.7.0",
+      "displayName": "QoF 1.7.0 (Hands On) - 26.50+",
       "fileName": "QoF-1.7.0.mcaddon",
       "releaseType": 1,
       "fileStatus": 4,
@@ -452,7 +452,7 @@
       ],
       "fileDate": "2026-11-22T12:36:29.953Z",
       "fileLength": 297693,
-      "downloadCount": 51,
+      "downloadCount": 227,
       "fileSizeOnDisk": 588736,
       "downloadUrl": "https://edge.forgecdn.net/files/9750/494/QoF-1.7.0.mcaddon",
       "gameVersions": [
@@ -526,21 +526,7 @@
       "gameVersionTypeId": 73249
     },
     {
-      "gameVersion": "26.12",
-      "fileId": 8567615,
-      "filename": "QoF-1.5.3.mcaddon",
-      "releaseType": 2,
-      "gameVersionTypeId": 73249
-    },
-    {
       "gameVersion": "26.20",
-      "fileId": 8567615,
-      "filename": "QoF-1.5.3.mcaddon",
-      "releaseType": 2,
-      "gameVersionTypeId": 73249
-    },
-    {
-      "gameVersion": "26.13",
       "fileId": 8567615,
       "filename": "QoF-1.5.3.mcaddon",
       "releaseType": 2,
@@ -551,6 +537,27 @@
       "fileId": 8567615,
       "filename": "QoF-1.5.3.mcaddon",
       "releaseType": 2,
+      "gameVersionTypeId": 73249
+    },
+    {
+      "gameVersion": "26.12",
+      "fileId": 8194416,
+      "filename": "QoF-1.5.1.mcaddon",
+      "releaseType": 2,
+      "gameVersionTypeId": 73249
+    },
+    {
+      "gameVersion": "26.13",
+      "fileId": 8194416,
+      "filename": "QoF-1.5.1.mcaddon",
+      "releaseType": 2,
+      "gameVersionTypeId": 73249
+    },
+    {
+      "gameVersion": "26.20",
+      "fileId": 7948295,
+      "filename": "QoF-1.5.0.mcaddon",
+      "releaseType": 1,
       "gameVersionTypeId": 73249
     },
     {
@@ -612,10 +619,10 @@
   ],
   "latestEarlyAccessFilesIndexes": [],
   "dateCreated": "2026-03-31T13:03:36.853Z",
-  "dateModified": "2026-11-22T12:39:45.197Z",
+  "dateModified": "2026-12-16T04:57:07.147Z",
   "dateReleased": "2026-11-22T12:36:29.953Z",
   "allowModDistribution": true,
-  "gamePopularityRank": 4738,
+  "gamePopularityRank": 5419,
   "isAvailable": true,
   "hasCommentsEnabled": true,
   "licenseType": "Custom License",
