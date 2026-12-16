@@ -141,6 +141,7 @@ on(world.afterEvents.playerInteractWithBlock, [
 ])
 on(world.afterEvents.entitySpawn, [
     [WATER_CONCRETE.ENABLED, concrete.powder_entitySpawn],
+    [DEBUG, debug.debug_entitySpawn],
 ])
 on(world.afterEvents.playerSpawn, [
     [true, cache.player_track_start],

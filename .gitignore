@@ -17,6 +17,7 @@ out/
 *.zip
 
 # dev
+entities/item.json
 npm-debug.log*
 .DS_Store
 Thumbs.db

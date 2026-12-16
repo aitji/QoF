@@ -1,6 +1,7 @@
 import {
     type Player, type PlayerPlaceBlockAfterEvent, type ScoreboardObjective,
     type ScriptEventCommandMessageAfterEvent, type StartupEvent,
+    type EntitySpawnAfterEvent,
 
     CommandPermissionLevel, CustomCommandParamType, CustomCommandStatus,
     DisplaySlotId, ItemStack, system, world
@@ -346,4 +347,10 @@ export const debug_scriptEventReceive = (data: ScriptEventCommandMessageAfterEve
         swing(player, message as 'main' | 'off' | 'both')
         player.sendMessage(`§7${player.nameTag} ${message}`)
     }
+}
+
+export const debug_entitySpawn = (data: EntitySpawnAfterEvent) => {
+    const { entity } = data
+    if (!entity || entity.typeId !== 'minecraft:item') return
+    entity.nameTag = '§e!'
 }
