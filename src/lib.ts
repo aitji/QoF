@@ -20,14 +20,13 @@ export const OPPOSITE: Record<Dir, Dir> = { north: 'south', south: 'north', east
 export type SoundDef = { ID: string, VOLUME?: number | number[], PITCH?: number | number[] }
 
 // helpers
-export const debug = (message: string) => DEBUG && world.sendMessage(message)
+export const debug = (message: string, player?: Player) => DEBUG && player ? player.sendMessage(message) : world.sendMessage(message)
 export const rand = (min: number, max: number) => Math.random() * (max - min) + min
 export const checkRandom = (value: number | number[]) => Array.isArray(value) ? rand(value[0], value[1]) : value
 export const clamp = (n: number, min: number = 0, max: number = 8) => Math.max(min, Math.min(max, Math.floor(n)))
 export const disSqu = (a: Vector3, b: Vector3) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z - b.z) ** 2
 export const sumLoc = (a: Vector3, b: Vector3): Vector3 => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z })
 export const floorLoc = (loc: Vector3): Vector3 => ({ x: Math.floor(loc.x), y: Math.floor(loc.y), z: Math.floor(loc.z) })
-
 export function* roundRobin<T>(items: readonly T[], cursor: number, budget: number): Generator<T> {
     const total = items.length
     if (total === 0) return
@@ -35,8 +34,7 @@ export function* roundRobin<T>(items: readonly T[], cursor: number, budget: numb
     const count = Math.min(budget, total)
     for (let i = 0; i < count; i++) yield items[(cursor + i) % total]
 }
-export const cursor = (cursor: number, total: number, budget: number) =>
-    total === 0 ? 0 : (cursor + Math.min(budget, total)) % total
+export const cursor = (cursor: number, total: number, budget: number) => total === 0 ? 0 : (cursor + Math.min(budget, total)) % total
 export const isCreative = (player: Player) => player.getGameMode() === GameMode.Creative
 export const checkPerm = (player: Player): boolean => {
     const level = cache.getPlayer(player, "permissionLevel")
@@ -45,7 +43,7 @@ export const checkPerm = (player: Player): boolean => {
 
 export const isSolid = (block?: Block): boolean => {
     if (!block) return false
-    if (block.isAir) return true
+    if (block.isAir) return false
 
     if (
         block.permutation.matches(LIGHT_BLOCK) ||

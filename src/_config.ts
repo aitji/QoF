@@ -318,7 +318,7 @@ export const SETTINGS = Object.freeze({
         ENABLED: true,
         REQUIRE_SAFE: true,
         MIN_FEATHER_LEVEL: 1,
-        FOOTPRINT: [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]],
+        LANDING_OFFSETS: [[0, 0], [-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]],
         SAFE_FALL: 3,
         LOOKAHEAD_TICKS: 1,
         MAX_SAFE_FALL: 8,
@@ -326,6 +326,7 @@ export const SETTINGS = Object.freeze({
             ["minecraft:farmland", { particle: "qof:break_dirt", sound: { ID: "fall.gravel", VOLUME: 0.4, PITCH: 1.0 } }],
             ["minecraft:turtle_egg", { particle: "qof:break_turtle_egg", sound: { ID: "fall.egg", VOLUME: 0.4, PITCH: 1.0 } }],
         ]),
+        SLOW_FALLING: "minecraft:slow_falling",
         FALL_DMG: {
             BLOCKS: 8,
             BIG: {
@@ -336,6 +337,7 @@ export const SETTINGS = Object.freeze({
                 ID: 'damage.fallsmall',
                 PITCH: 0.75
             } as Sound
-        }
+        },
+        CHECK_INTERVAL: 1,
     },
 })

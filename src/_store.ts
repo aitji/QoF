@@ -72,7 +72,7 @@ const farmguardMode = mode('qof:FARMGUARD.MODE', {
     off: { ENABLED: false, REQUIRE_SAFE: false },
     on: { ENABLED: true, REQUIRE_SAFE: true },
     safe: { ENABLED: true, REQUIRE_SAFE: false },
-}, S.FARMGUARD.ENABLED ? (S.FARMGUARD.REQUIRE_SAFE ? 'safe' : 'on') : 'off')
+}, S.FARMGUARD.ENABLED ? (S.FARMGUARD.REQUIRE_SAFE ? 'on' : 'safe') : 'off')
 
 const consumeDurability = setting('qof:CONSUME_DURABILITY', true)
 export const RUNTIME = Object.freeze({ // RUNTIME = _config + pack settings
@@ -116,5 +116,9 @@ export const RUNTIME = Object.freeze({ // RUNTIME = _config + pack settings
     BLOCK_DYE: { ENABLED: setting('qof:BLOCK_DYE.ENABLED', S.BLOCK_DYE.ENABLED) },
     WATER_CAULDRON: cauldronMode,
     BONEMEAL: { ENABLED: setting('qof:BONEMEAL.ENABLED', S.BONEMEAL.ENABLED) },
-    FARMGUARD: { ...S.FARMGUARD, ...farmguardMode },
+    FARMGUARD: {
+        ...S.FARMGUARD,
+        ...farmguardMode,
+        CHECK_INTERVAL: Math.max(1, S.INTERVAL_DELAY),
+    },
 })
