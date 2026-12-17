@@ -1,7 +1,7 @@
 import { type Block, system, world } from "@minecraft/server"
 import { cache, debug, permOf, RUNTIME } from "../../lib"
 import { JOURNAL_PREFIX, type LightRecord } from "./journal"
-import { SEP, bKey, frameDypId, frameSet, blockKey, parseKey, record, lightMap, legacyKeys, journal, writes, lifecycle, suppressedLocs, untrackOwner, SUPP_BREAK, type Entry, type Write } from "./state"
+import { SEP, bKey, frameDypId, frameSet, blockKey, parseKey, record, lightMap, legacyKeys, journal, writes, lifecycle, suppressUntil, untrackOwner, SUPP_BREAK, type Entry, type Write } from "./state"
 import { clamp15, levelOf, ownsBlock, permFor, lightKind } from "./lib"
 const { LIGHT: { ENABLED, SKIP_RECHECK } } = RUNTIME
 
@@ -68,7 +68,7 @@ export const light_flush = () => {
             if (kind === 'skip') {
                 clsLight(block, entry)
                 forget(key)
-                suppressedLocs.set(key, system.currentTick + SKIP_RECHECK)
+                suppressUntil(key, system.currentTick + SKIP_RECHECK)
                 continue
             }
 
@@ -141,7 +141,7 @@ export const suppressLight = (block: Block, clean: boolean) => {
     if (clean && entry) clsLight(block, entry)
 
     forget(key)
-    suppressedLocs.set(key, system.currentTick + SUPP_BREAK)
+    suppressUntil(key, system.currentTick + SUPP_BREAK)
 }
 
 export const toVanilla = (block: Block, entry: Entry) => {

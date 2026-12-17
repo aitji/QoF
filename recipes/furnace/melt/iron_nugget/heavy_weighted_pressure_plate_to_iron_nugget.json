@@ -2,7 +2,7 @@
     "format_version": "1.20.10",
     "minecraft:recipe_furnace": {
         "description": {
-            "identifier": "minecraft:heavy_weighted_pressure_plate_to_iron_nugget"
+            "identifier": "qof:heavy_weighted_pressure_plate_to_iron_nugget"
         },
         "tags": [
             "blast_furnace",

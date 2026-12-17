@@ -45,6 +45,7 @@ export const captureHand = (
     player: Player, item: ItemStack | undefined,
     slot: EquipmentSlot.Mainhand | EquipmentSlot.Offhand,
 ): HandContext | undefined => {
+    if (slot === EquipmentSlot.Offhand && !RUNTIME.OFFHAND_COMPATIBILITY) return
     try {
         const equ = player.getComponent(EntityComponentTypes.Equippable)
         if (!equ || !sameItem(equ.getEquipment(slot), item)) return
@@ -100,6 +101,7 @@ export const claimInteraction = (event: PlayerInteractWithBlockBeforeEvent): boo
 }
 export const interaction_playerLeave = (id: string) => claims.delete(id)
 export const gateClaimedInteraction = (event: PlayerInteractWithBlockBeforeEvent) => {
+    if (!RUNTIME.OFFHAND_COMPATIBILITY && !interactionHand(event)) return handled.add(event)
     const playerClaims = claims.get(event.player.id)
     if (!playerClaims) return
     const hand = interactionHand(event)
@@ -126,7 +128,7 @@ export const deferInteraction = (
         if (!hand.valid()) return false
         const mode = getPlayer(player, 'gameMode')
         if (mode !== GameMode.Survival && mode !== GameMode.Creative) return false
-        const level = getPlayer(player, "permissionLevel")
+        const level = player.playerPermissionLevel
         if (level === PlayerPermissionLevel.Custom || level === PlayerPermissionLevel.Visitor) return false
         const { location: pos } = player
         return player.dimension.id === dimension.id &&

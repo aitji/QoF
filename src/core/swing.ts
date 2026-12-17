@@ -3,6 +3,8 @@ import {
     system
 } from "@minecraft/server"
 
+import { RUNTIME } from "../_store"
+
 // internal
 type swingHand = "main" | "off"
 export type swingTarget = swingHand | "both"
@@ -26,6 +28,7 @@ export function swing(player: Player | Entity, hand: swingTarget = "main", optio
     let played = false
 
     for (const h of hands) {
+        if (h === "off" && !RUNTIME.OFFHAND_COMPATIBILITY) continue
         const key = `${player.id}:${h}`
         if (now - (lastSwing.get(key) ?? -Infinity) < cooldown) continue
         lastSwing.set(key, now)

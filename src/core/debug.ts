@@ -11,7 +11,7 @@ const { DEBUG, DISABLED_COMMANDFEEDBACK } = RUNTIME
 import * as cache from "./cache"
 
 const QOF_INFORMATION = {
-    version: { qof: '1.7.1' },
+    version: { qof: '1.7.4' },
     license: 'QoF Noncommercial License 1.0',
     dependencies: { '@minecraft/server': '^2.12.0' },
     authors: ['aitji', 'pickerth-12'],
@@ -89,27 +89,28 @@ export const debug_pending = () => {
 
     const ids = world.getDynamicPropertyIds()
     const bytes = world.getDynamicPropertyTotalByteCount()
-    if (lastTime && obj.hasParticipant(lastTime)) obj.removeParticipant(lastTime)
-    else {
-        const par = obj.getParticipants()
-        for (const p of par) {
-            const { displayName } = p
-            if (!displayName.startsWith(`§t§i§m§e§7`)) continue
-            else obj.removeParticipant(displayName)
-        }
+    // uncomment this for better performant
+    // if (lastTime && obj.hasParticipant(lastTime)) obj.removeParticipant(lastTime)
+    // else {
+    const par = obj.getParticipants()
+    for (const p of par) {
+        const { displayName } = p
+        if (!displayName.startsWith(`§t§i§m§e§7`)) continue
+        else obj.removeParticipant(displayName)
     }
+    // }
 
     const d = new Date(Date.now() + 7 * 60 * 60 * 1000) // < this is my time
-    lastTime = `§t§i§m§e§7§f| ${d.getUTCHours().toString().padStart(2, '0')}:${d.getUTCMinutes().toString().padStart(2, '0')}:${d.getUTCSeconds().toString().padStart(2, '0')}`
+    lastTime = `§t§i§m§e§7§8| ${d.getUTCHours().toString().padStart(2, '0')}:${d.getUTCMinutes().toString().padStart(2, '0')}:${d.getUTCSeconds().toString().padStart(2, '0')}`
     score("§eTotal props", ids.length)
     score("§eTotal bytes", bytes)
     score(lastTime, 0)
     const chest = ['overworld', 'nether', 'the_end'].reduce((a, e) => a + cache.getCachedDimension(e)!.getEntities({ type: 'qof:chest' }).length, 0)
-    score(`§f| chest`, chest ?? 0)
+    score(`§8| chest`, chest ?? 0)
 
     for (const id of ids) {
         const val = world.getDynamicProperty(id)
-        score(`§t§i§m§e§7${id.slice(0, 16)}`, typeof val === "number" ? val : typeof val === "boolean" ? (val ? 1 : 0) : typeof val === "string" ? val.length : typeof val === "object" ? 1 : -1)
+        score(`§t§i§m§e§7§7${id.slice(0, 16)}`, typeof val === "number" ? val : typeof val === "boolean" ? (val ? 1 : 0) : typeof val === "string" ? val.length : typeof val === "object" ? 1 : -1)
     }
 }
 
@@ -131,7 +132,7 @@ export const debug_startup = (event: StartupEvent) => {
         cheatsRequired: false
     }, (origin) => {
         const player = origin.sourceEntity as Player
-        if (player.typeId !== 'minecraft:player')
+        if (player?.typeId !== 'minecraft:player')
             return { status: CustomCommandStatus.Failure, message: "origin not player" }
 
         player.sendMessage(message.join("\n"))
@@ -247,7 +248,7 @@ export const debug_startup = (event: StartupEvent) => {
         cheatsRequired: true
     }, (origin, types: componentsType, log: logType) => {
         const player = origin.sourceEntity as Player
-        if (player.typeId !== 'minecraft:player') return { status: CustomCommandStatus.Failure, message: "origin not player" }
+        if (player?.typeId !== 'minecraft:player') return { status: CustomCommandStatus.Failure, message: "origin not player" }
 
         let msg = '' // messy, look away
         switch (types) {
@@ -255,7 +256,7 @@ export const debug_startup = (event: StartupEvent) => {
                 const target = player.getBlockFromViewDirection({ includeLiquidBlocks: true, includePassableBlocks: true, maxDistance: 12 })
                 if (!target?.block) return { status: CustomCommandStatus.Failure, message: 'cannot find target block in player direction within 12 blocks' }
                 let v = target?.block.getComponents()
-                msg = `There is ${v.length} components type in this block\n§7TypeId: §e${target.block.typeId}\n§7Face: §e${target.face}\n§7FaceLoc: §e${target.faceLocation.x.toFixed(2)}, ${target.faceLocation.y.toFixed(2)}, ${target.faceLocation.z.toFixed(2)}\n\n`
+                msg = `There is ${v.length} components type in this block\n§7TypeId: §e${target.block.typeId}\n§7Face: §e${target.face}\n§7FaceLoc: §e${target.faceLocation.x.toFixed(2)}, ${target.faceLocation.y.toFixed(2)}, ${target.faceLocation.z.toFixed(2)}\n§7Tags: §e${target.block?.getTags()?.join(', ')}\n\n§7components:\n`
                 msg += v.map((e, i) => `§8${i + 1}. §7${e.typeId}`).join('\n')
                 break
             case 'item':
@@ -263,7 +264,7 @@ export const debug_startup = (event: StartupEvent) => {
                 const item = getHeld(player)
                 if (!item) return { status: CustomCommandStatus.Failure, message: 'cannot find item in mainhand' }
                 let v2 = item.getComponents()
-                msg = `There is ${v2.length} components type in this item\n§7TypeId: §e${item.typeId}\n§7NameTag: §e${item?.nameTag ?? '[null]'}\n\n`
+                msg = `There is ${v2.length} components type in this item\n§7TypeId: §e${item.typeId}\n§7NameTag: §e${item?.nameTag ?? '[null]'}\n§7Tags: §e${item.getTags().join(', ')}\n\n§7components:\n`
                 msg += v2.map((e, i) => `§8${i + 1}. §7${e.typeId}`).join('\n')
                 break
         }
@@ -283,7 +284,7 @@ export const debug_startup = (event: StartupEvent) => {
         cheatsRequired: true
     }, (origin, light_dampening: number) => {
         const player = origin.sourceEntity as Player
-        if (player.typeId !== 'minecraft:player') return { status: CustomCommandStatus.Failure, message: "origin not player" }
+        if (player?.typeId !== 'minecraft:player') return { status: CustomCommandStatus.Failure, message: "origin not player" }
 
         const inv = getInv(player)!
         system.run(() => {

@@ -2,7 +2,7 @@
     "format_version": "1.20.10",
     "minecraft:recipe_furnace": {
         "description": {
-            "identifier": "minecraft:orange_concrete_to_orange_concrete_powder"
+            "identifier": "qof:orange_concrete_to_orange_concrete_powder"
         },
         "tags": [
             "blast_furnace",

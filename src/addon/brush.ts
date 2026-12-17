@@ -72,7 +72,6 @@ export const brush_playerInteractWithBlock = (data: PlayerInteractWithBlockBefor
             if (cur?.typeId !== 'minecraft:brush') return
 
             block.setPermutation(next)
-            block.dimension.spawnParticle('qof:crop_growth_emitter', block.center())
             changed = true
             if (block.isWaterlogged !== isWaterlogged) block.setWaterlogged(isWaterlogged)
 
@@ -83,6 +82,7 @@ export const brush_playerInteractWithBlock = (data: PlayerInteractWithBlockBefor
             }
 
             changed = false
+            try { block.dimension.spawnParticle('qof:crop_growth_emitter', block.center()) } catch { }
         } catch (e) {
             if (changed) {
                 block.setPermutation(permutation)

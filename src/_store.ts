@@ -7,7 +7,7 @@ const loadPackSettings = (): Record<string, PackValue> => {
     try {
         return world.getPackSettings()
     } catch (e) {
-        if (S.DEBUG) world.sendMessage(`§cpack setting unable to load, using fallback: ${e}`)
+        if (S.DEBUG) console.warn(`§cpack setting unable to load, using fallback: ${e}`)
         return {}
     }
 }
@@ -23,7 +23,7 @@ const mode = <T>(name: string, presets: Record<string, T>, fallbackKey: string):
 
 // dropdown presets
 const lightMode = mode('qof:LIGHT.MODE', {
-    off: { ENABLED: false, BRIGHTNESS: 7 },
+    off: { ENABLED: false, BRIGHTNESS: 0 },
     dim: { ENABLED: true, BRIGHTNESS: 4 },
     normal: { ENABLED: true, BRIGHTNESS: 7 },
     bright: { ENABLED: true, BRIGHTNESS: 10 },
@@ -74,16 +74,19 @@ const farmguardMode = mode('qof:FARMGUARD.MODE', {
     safe: { ENABLED: true, REQUIRE_SAFE: false },
 }, S.FARMGUARD.ENABLED ? (S.FARMGUARD.REQUIRE_SAFE ? 'on' : 'safe') : 'off')
 
-const consumeDurability = setting('qof:CONSUME_DURABILITY', true)
+const isOffhand = setting('qof:OFFHAND_COMPATIBILITY', false)
+const isDurability = setting('qof:CONSUME_DURABILITY', true)
+const interval = Math.max(1, Math.min(20, Math.floor(setting('qof:INTERVAL_DELAY', S.INTERVAL_DELAY)) || 1))
 export const RUNTIME = Object.freeze({ // RUNTIME = _config + pack settings
     DEBUG: setting('qof:DEBUG', S.DEBUG),
     DISABLED_COMMANDFEEDBACK: S.DISABLED_COMMANDFEEDBACK,
-    INTERVAL_DELAY: setting('qof:INTERVAL_DELAY', S.INTERVAL_DELAY),
+    INTERVAL_DELAY: interval,
     BLOCK_INTERACTION_DELAY: S.BLOCK_INTERACTION_DELAY,
 
     LIGHT: {
         ...S.LIGHT,
         ENABLED: lightMode.ENABLED,
+        CLEAR_PLACEMENT: lightMode.ENABLED && setting('qof:LIGHT.CLEAR_PLACEMENT', S.LIGHT.CLEAR_PLACEMENT),
         PRIORITY: setting('qof:LIGHT.PRIORITY', S.LIGHT.LIGHT_PRIORITY) as 'brightest' | 'main' | 'off' | 'combined' | 'hypot',
         REDUCE_LIGHT: parseFloat((lightMode.BRIGHTNESS / 10).toFixed(1)), // lightLevel * REDUCE_LIGHT
     },
@@ -98,8 +101,9 @@ export const RUNTIME = Object.freeze({ // RUNTIME = _config + pack settings
         ENABLED: chestMode.ENABLED,
         PLAYER_JUMP: { ...S.CARRIED_CHEST.PLAYER_JUMP, NO_JUMP_HOLD_CHEST: chestMode.NO_JUMP_HOLD_CHEST },
     },
-    OFFHAND: { ...S.OFFHAND, ENABLED: setting('qof:OFFHAND_SWAP.ENABLED', S.OFFHAND.ENABLED) },
-    HARVEST: { ...S.HARVEST, ...harvestMode, DURABILITY: consumeDurability },
+    OFFHAND_COMPATIBILITY: isOffhand,
+    OFFHAND: { ...S.OFFHAND, ENABLED: isOffhand },
+    HARVEST: { ...S.HARVEST, ...harvestMode, DURABILITY: isDurability },
     OPENABLE: {
         ...S.OPENABLE,
         ...openableMode,
@@ -107,11 +111,11 @@ export const RUNTIME = Object.freeze({ // RUNTIME = _config + pack settings
         AUTO_CLOSE: setting('qof:OPENABLE.AUTO_CLOSE', S.OPENABLE.AUTO_CLOSE),
         KNOCK: setting('qof:OPENABLE.KNOCK', true),
     },
-    WAXED_OF: { ENABLED: setting('qof:WAXED_OF.ENABLED', S.WAXED_OF.ENABLED), DURABILITY: consumeDurability },
+    WAXED_OF: { ENABLED: setting('qof:WAXED_OF.ENABLED', S.WAXED_OF.ENABLED), DURABILITY: isDurability },
     BRUSH_CLEANING: {
         ...S.BRUSH_CLEANING,
         ENABLED: setting('qof:BRUSH_CLEANING.ENABLED', S.BRUSH_CLEANING.ENABLED),
-        DURABILITY: consumeDurability
+        DURABILITY: isDurability
     },
     BLOCK_DYE: { ENABLED: setting('qof:BLOCK_DYE.ENABLED', S.BLOCK_DYE.ENABLED) },
     WATER_CAULDRON: cauldronMode,
@@ -119,6 +123,6 @@ export const RUNTIME = Object.freeze({ // RUNTIME = _config + pack settings
     FARMGUARD: {
         ...S.FARMGUARD,
         ...farmguardMode,
-        CHECK_INTERVAL: Math.max(1, S.INTERVAL_DELAY),
+        CHECK_INTERVAL: interval,
     },
 })

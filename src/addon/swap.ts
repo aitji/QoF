@@ -3,7 +3,7 @@ import {
     ItemLockMode, PlatformType,
     EquipmentSlot,
 } from "@minecraft/server"
-import { cache, getEqu, RUNTIME, swing } from "../lib"
+import { addItem, cache, getEqu, getInv, RUNTIME, swing } from "../lib"
 
 const {
     OFFHAND: {
@@ -32,24 +32,38 @@ const stateOf = (id: string) => {
 
 export const offhand_playerLeave = (id: string) => sneakState.delete(id)
 const swapItem = (player: Player) => {
-    const equippable = getEqu(player)
-    if (!equippable) return
+    const equ = getEqu(player)
+    if (!equ) return
 
-    const mainhand = equippable.getEquipment(EquipmentSlot.Mainhand)?.clone()
-    const offhand = equippable.getEquipment(EquipmentSlot.Offhand)?.clone()
+    const mainhand = equ.getEquipment(EquipmentSlot.Mainhand)?.clone()
+    const offhand = equ.getEquipment(EquipmentSlot.Offhand)?.clone()
+    if (!mainhand && !offhand) return
     if (mainhand && mainhand.lockMode !== ItemLockMode.none) return
     if (offhand && offhand.lockMode !== ItemLockMode.none) return
-    if (!mainhand && !offhand) return
 
     if (mainhand) swing(player, 'off')
     if (offhand) swing(player, 'main')
 
-    equippable.setEquipment(EquipmentSlot.Mainhand, offhand)
-    equippable.setEquipment(EquipmentSlot.Offhand, mainhand)
+    try {
+        if (!equ.setEquipment(EquipmentSlot.Offhand, mainhand)) return
+        try {
+            if (equ.setEquipment(EquipmentSlot.Mainhand, offhand)) return
+        } catch {
+            // unexpect error
+            equ.setEquipment(EquipmentSlot.Mainhand, undefined)
+            equ.setEquipment(EquipmentSlot.Offhand, undefined)
+
+            addItem(player, mainhand)
+            addItem(player, offhand)
+        }
+
+        // equ.setEquipment(EquipmentSlot.Offhand, offhand)
+    } catch { }
 }
 
 // double sneak = swap
 export const offhand_player = (player: Player, now: number) => {
+    if (!RUNTIME.OFFHAND_COMPATIBILITY || !RUNTIME.OFFHAND.ENABLED) return
     const state = stateOf(player.id)
     const { isSneaking } = player
 
@@ -60,6 +74,6 @@ export const offhand_player = (player: Player, now: number) => {
     const window = SNEAK_WINDOW[cache.getPlayer(player, 'platformType')] ?? DOUBLE_SNEAK_WINDOW_DEFAULT
     if (now - state.lastSneakTick <= window) {
         swapItem(player)
-        state.lastSneakTick = 0
+        state.lastSneakTick = -Infinity
     } else state.lastSneakTick = now
 }

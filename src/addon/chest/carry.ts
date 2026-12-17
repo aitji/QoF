@@ -2,6 +2,7 @@ import {
     DimensionTypes, EntityComponentTypes, EquipmentSlot, InputPermissionCategory, ItemLockMode, ItemStack, system, world,
     type Container, type Entity, type EntityDieAfterEvent, type Player, type PlayerSpawnAfterEvent, type RawText,
 } from "@minecraft/server"
+import { recoverInventory } from "./inventory"
 import { cache, debug, getEqu, getHeld, getInv, isCreative, RUNTIME } from "../../lib"
 const {
     APPLY_IMPULSE, CONTAINER_NAMETAG, DOUBLE_CHEST_SIZE,
@@ -86,7 +87,7 @@ export const setJump = (player: Player, allow: boolean) => {
 export const isCarryItem = (item?: ItemStack) => !!item && item.nameTag === CONTAINER_NAMETAG && item.lockMode === ItemLockMode.slot
 const clsCarryItem = (player: Player, keepSlot?: number, keepOffhand = false) => {
     const equ = getEqu(player)
-    if (!keepOffhand && isCarryItem(equ?.getEquipment(EquipmentSlot.Offhand))) equ.setEquipment(EquipmentSlot.Offhand, undefined)
+    if (RUNTIME.OFFHAND_COMPATIBILITY && !keepOffhand && isCarryItem(equ?.getEquipment(EquipmentSlot.Offhand))) equ.setEquipment(EquipmentSlot.Offhand, undefined)
     const inv = getInv(player)?.container
     if (!inv) return
 
@@ -98,6 +99,7 @@ const clsCarryItem = (player: Player, keepSlot?: number, keepOffhand = false) =>
 
 // no longer carry
 export const dropCarry = (player: Player) => {
+    if (!RUNTIME.OFFHAND_COMPATIBILITY && carryData(player)?.hand === EquipmentSlot.Offhand) return
     try { clsCarryItem(player) }
     catch { }
 
@@ -189,13 +191,8 @@ const canJumpNow = (player: Player) => {
 
 export const chest_player = (player: Player) => {
     const data = carryData(player)
-    if (!data) {
-        if (
-            PLAYER_JUMP.NO_JUMP_HOLD_CHEST &&
-            !player.inputPermissions.isPermissionCategoryEnabled(InputPermissionCategory.Jump)
-        ) setJump(player, true)
-        return
-    }
+    if (!data) return
+    if (!RUNTIME.OFFHAND_COMPATIBILITY && data.hand === EquipmentSlot.Offhand) return
 
     player.addEffect("slowness", SLOWNESS_DURATION, { showParticles: false, amplifier: SLOWNESS_AMPLIFIER })
 
@@ -224,8 +221,10 @@ export const chest_player = (player: Player) => {
     // item gone, give it back
     const holding = findInv(player)
     if (!holding) {
-        clsCarry(player)
-        player.sendMessage(`§7§ocould not find saved inventory...`)
+        if (!alerted.has(player.id)) {
+            player.sendMessage('§7§oSaved container is temporarily unavailable; its recovery record was retained.')
+            alerted.add(player.id)
+        }
         return
     }
 
@@ -238,19 +237,25 @@ export const chest_player = (player: Player) => {
 export const chest_entityDie = ({ deadEntity }: EntityDieAfterEvent) => {
     const player = deadEntity as Player
     if (!carryData(player)) return
+    if (!RUNTIME.OFFHAND_COMPATIBILITY && carryData(player)?.hand === EquipmentSlot.Offhand) return
 
     const { location, dimension } = player
-    const container = getInv(player)?.container!
+    const playerInventorySize = getInv(player)?.container?.size ?? 36
     const inv = findInv(player)
-    if (!inv) return clsCarry(player)
+    if (!inv) return
 
-    inv.teleport(location, { dimension })
-    inv.kill()
+    try {
+        inv.teleport(location, { dimension })
+        recoverInventory(inv)
+    } catch (error) {
+        console.warn(`[QoF death inventory retained ${inv.id}] ${error}`)
+        return
+    }
+    setJump(player, true)
 
     system.runTimeout(() => {
-        container.clearAll()
         const drops = dimension.getEntities({
-            closest: DOUBLE_CHEST_SIZE + container.size + 6,
+            closest: DOUBLE_CHEST_SIZE + playerInventorySize + 6,
             type: "minecraft:item",
             maxDistance: 3,
             location,

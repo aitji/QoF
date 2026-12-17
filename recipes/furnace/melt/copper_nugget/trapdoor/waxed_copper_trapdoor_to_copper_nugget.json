@@ -2,7 +2,7 @@
     "format_version": "1.20.10",
     "minecraft:recipe_furnace": {
         "description": {
-            "identifier": "minecraft:waxed_copper_trapdoor_to_copper_nugget"
+            "identifier": "qof:waxed_copper_trapdoor_to_copper_nugget"
         },
         "tags": [
             "blast_furnace",

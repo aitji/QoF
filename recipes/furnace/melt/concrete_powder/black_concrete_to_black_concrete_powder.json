@@ -2,7 +2,7 @@
     "format_version": "1.20.10",
     "minecraft:recipe_furnace": {
         "description": {
-            "identifier": "minecraft:black_concrete_to_black_concrete_powder"
+            "identifier": "qof:black_concrete_to_black_concrete_powder"
         },
         "tags": [
             "blast_furnace",

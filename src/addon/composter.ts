@@ -1,12 +1,12 @@
 import { deferInteraction } from "../core/interaction"
 import {
-    type Block, type Container, type Dimension,
+    type Block, type BlockPistonComponent, type Container, type Dimension,
     type PistonActivateAfterEvent, type Vector3,
     type PlayerInteractWithBlockBeforeEvent,
     type PlayerPlaceBlockAfterEvent,
     BlockTypes, ItemComponentTypes, ItemStack, system, world
 } from "@minecraft/server"
-import { cache, checkPerm, clamp, createThrottle, getInv, isCreative, playSound, reduceItem, RUNTIME, sumLoc, swing } from "../lib"
+import { cache, checkPerm, clamp, createThrottle, getInv, isCreative, playSound, reduceItem, RUNTIME, swing } from "../lib"
 const {
     COMPOSTER: {
         ENABLED, WORK_WITH_HOPPER, BLOCK_TYPEID, ITEMS, SOUND_FILL_SUCCESS,
@@ -22,8 +22,15 @@ const throttled = createThrottle(8)
 const EQUIPPABLE = new Set(['minecraft:leather_helmet', 'minecraft:leather_chestplate', 'minecraft:leather_leggings', 'minecraft:leather_boots'])
 
 const composterSet = new Set<string>()
+const ripeningAt = new Map<string, number>()
 const saveSet = () => world.setDynamicProperty(DATA_COMPOSTER_LOCATION, JSON.stringify([...composterSet]))
-const lossData = (): Record<string, 1> => JSON.parse(world.getDynamicProperty(DATA_LOSS_DYP) as string ?? '{}')
+const lossData = (): Record<string, 1> => {
+    try {
+        const raw = world.getDynamicProperty(DATA_LOSS_DYP)
+        const data = typeof raw === 'string' ? JSON.parse(raw) : {}
+        return data && typeof data === 'object' && !Array.isArray(data) ? data : {}
+    } catch { return {} }
+}
 const saveLoss = (data: Record<string, 1>) => world.setDynamicProperty(DATA_LOSS_DYP, JSON.stringify(data))
 
 // helper
@@ -43,19 +50,24 @@ const track = (dim: Dimension, block: Block) => {
 }
 
 const ripen = (dim: Dimension, loc: Vector3) => {
-    const block = dim.getBlock(loc)
-    if (block?.typeId !== BLOCK_TYPEID || block.permutation.getState(LEVEL) !== 7) return
-
-    setLevel(block, 8)
-    playSound(dim, loc, SOUND_READY)
+    let block: Block | undefined
+    try { block = dim.getBlock(loc) } catch { return false }
+    if (!block) return false
+    if (block.typeId === BLOCK_TYPEID && block.permutation.getState(LEVEL) === 7) {
+        setLevel(block, 8)
+        playSound(dim, loc, SOUND_READY)
+    }
+    return true
 }
 
 const ripenLater = (block: Block, dim: Dimension, loc: Vector3) => {
     const key = locKey(dim, block)
     saveLoss({ ...lossData(), [key]: 1 })
+    ripeningAt.set(key, system.currentTick + DELAY_BEFORE_READY)
 
     system.runTimeout(() => {
-        ripen(dim, loc)
+        if (!ripen(dim, loc)) return
+        ripeningAt.delete(key)
 
         const data = lossData()
         delete data[key]
@@ -63,20 +75,26 @@ const ripenLater = (block: Block, dim: Dimension, loc: Vector3) => {
     }, DELAY_BEFORE_READY)
 }
 
-if (ENABLED && WORK_WITH_HOPPER) system.run(() => {
-    const raw = world.getDynamicProperty(DATA_COMPOSTER_LOCATION) as string | undefined
-    if (raw) {
-        composterSet.clear()
-        for (const key of JSON.parse(raw)) composterSet.add(key)
-    }
-
-    const keys = Object.keys(lossData())
-    for (const key of keys) {
-        const { dimension, loc } = parseKey(key)
-        ripen(dimension, loc)
-    }
-    if (keys.length) saveLoss({})
+if (ENABLED) system.run(() => {
+    try {
+        const raw = world.getDynamicProperty(DATA_COMPOSTER_LOCATION)
+        const values = typeof raw === 'string' ? JSON.parse(raw) : []
+        if (Array.isArray(values)) for (const key of values) if (typeof key === 'string') composterSet.add(key)
+    } catch (error) { console.warn(`[QoF composter tracking] ${error}`) }
 })
+
+if (ENABLED) system.runInterval(() => {
+    const data = lossData()
+    let changed = false
+    for (const key of Object.keys(data)) {
+        if (system.currentTick < (ripeningAt.get(key) ?? 0)) continue
+        try {
+            const { dimension, loc } = parseKey(key)
+            if (ripen(dimension, loc)) { delete data[key]; ripeningAt.delete(key); changed = true }
+        } catch { }
+    }
+    if (changed) saveLoss(data)
+}, 20)
 
 export const composter_playerInteractWithBlock = (data: PlayerInteractWithBlockBeforeEvent) => {
     const { player, block, itemStack, isFirstEvent } = data
@@ -123,36 +141,46 @@ export const composter_playerInteractWithBlock = (data: PlayerInteractWithBlockB
 
 export const composter_playerPlaceBlock = ({ block, dimension }: PlayerPlaceBlockAfterEvent) => (block?.typeId === BLOCK_TYPEID) && track(dimension, block)
 
-const FACING: Vector3[] = [
-    { x: 0, y: -1, z: 0 },
-    { x: 0, y: 1, z: 0 },
-    { x: 0, y: 0, z: -1 },
-    { x: 0, y: 0, z: 1 },
-    { x: -1, y: 0, z: 0 },
-    { x: 1, y: 0, z: 0 },
-]
+const pistonAxes = ['y', 'y', 'z', 'z', 'x', 'x'] as const
+const pistonChecks = new Map<BlockPistonComponent, { keys: Set<string>, tick: number }>()
 
-// todo: this is so cringe, need better way to handle this
-export const composter_pistonActivate = ({ block, dimension, piston, isExpanding }: PistonActivateAfterEvent) => {
-    const dir = FACING[block.permutation.getState('facing_direction') as number]
-    const pull = isExpanding ? -1 : 1
-    const step = { x: dir.x * pull, y: dir.y * pull, z: dir.z * pull }
+export const composter_pistonActivate = ({ block, dimension, piston }: PistonActivateAfterEvent) => {
+    const axis = pistonAxes[block.permutation.getState('facing_direction') as number]
+    if (!axis) return
 
-    const moves = piston.getAttachedBlocksLocations().map(loc => ({
-        from: locKey(dimension, loc),
-        to: locKey(dimension, sumLoc(loc, step))
-    }))
-
-    system.run(() => { // this is might be still lossy track tho, but who move composter?
-        let moved = false
-        for (const { from, to } of moves) {
-            if (!composterSet.delete(from)) continue
-
-            composterSet.add(to)
-            moved = true
+    const check = pistonChecks.get(piston) ?? { keys: new Set<string>(), tick: system.currentTick }
+    const { min, max } = dimension.heightRange
+    const include = (loc: Vector3, offset: number) => {
+        const pos = { ...loc, [axis]: loc[axis] + offset }
+        if (pos.y >= min && pos.y < max) check.keys.add(locKey(dimension, pos))
+    }
+    const capture = (locations: Vector3[]) => {
+        for (const loc of locations) {
+            include(loc, -1)
+            include(loc, 0)
+            include(loc, 1)
         }
-        if (moved) saveSet()
-    })
+        check.tick = system.currentTick
+        pistonChecks.set(piston, check)
+
+        const keys = [...check.keys]
+        if (keys.some(key => composterSet.has(key))) {
+            const size = composterSet.size
+            for (const key of keys) composterSet.add(key)
+            if (composterSet.size !== size) saveSet()
+        }
+    }
+
+    const attached = piston.getAttachedBlocksLocations()
+    if (!attached.length) {
+        for (const offset of [-2, -1, 1, 2]) include(block.location, offset)
+        system.run(() => {
+            if (!piston.isValid) return
+            const later = piston.getAttachedBlocksLocations()
+            if (later.length) capture(later)
+        })
+    }
+    capture(attached)
 }
 
 // null = vanilla
@@ -189,19 +217,37 @@ export const composter_pending = (tick: number) => {
     if (trackTick > tick) return
     trackTick = tick + HOPPER_INTERVAL_TICK
 
-    let changed = false
-    for (const key of [...composterSet]) {
-        const { dimension, loc } = parseKey(key)
-        const block = dimension.getBlock(loc)
-        if (!block?.isValid) continue
+    const scan = new Set(composterSet)
+    const moving = new Set<string>()
+    for (const [piston, check] of pistonChecks) {
+        const inMotion = tick <= check.tick || (piston.isValid && piston.isMoving)
+        for (const key of check.keys) {
+            scan.add(key)
+            if (inMotion) moving.add(key)
+        }
+        if (!inMotion) pistonChecks.delete(piston)
+    }
 
-        if (block.typeId !== BLOCK_TYPEID) {
-            composterSet.delete(key)
-            changed = true
+    let changed = false
+    for (const key of scan) {
+        const { dimension, loc } = parseKey(key)
+        let block: Block | undefined
+        try { block = dimension.getBlock(loc) }
+        catch { }
+
+        if (block?.isValid && block.typeId !== BLOCK_TYPEID && block.typeId !== 'minecraft:moving_block') {
+            if (!moving.has(key) && composterSet.delete(key)) changed = true
             continue
         }
 
+        if (!composterSet.has(key)) {
+            composterSet.add(key)
+            changed = true
+        }
+        if (!block?.isValid || block.typeId !== BLOCK_TYPEID || moving.has(key)) continue
+
         const level = block.permutation.getState(LEVEL) as number
+        if (level === 7 && !ripeningAt.has(key)) ripenLater(block, dimension, block.center())
         if (level >= 7) continue
 
         const hopper = block.above()
@@ -225,7 +271,7 @@ export const composter_pending = (tick: number) => {
         else {
             container.setItem(target, undefined)
             // todo: put bowl on hopper below if have any <-- this idea is dumb because it will broke bone meal compactor
-            if (isStew(itemID)) giveBowl(container, bowl !== -1 ? bowl : empty)
+            if (isStew(itemID)) giveBowl(container, bowl !== -1 ? bowl : target)
         }
 
         playSound(dimension, center, SOUND_FILL_BONEMEAL)

@@ -1,13 +1,16 @@
 import {
     type PlayerPlaceBlockAfterEvent, type PlayerBreakBlockBeforeEvent,
     type Block, type Vector3, type Entity, type Player,
-    type ItemStack, type EntityRemoveAfterEvent,
+    type EntityRemoveAfterEvent,
     EntityComponentTypes, EquipmentSlot, system, world,
     LocationInUnloadedChunkError, LocationOutOfWorldBoundariesError,
+    GameMode,
 } from "@minecraft/server"
 import { cache, cursor, debug, getHeld, roundRobin, RUNTIME } from "../../lib"
-import { cfg, clamp15, getItemLight, pickLight, isFrame, nb, shortId, isLightable, lightKind, ownsBlock, needVanilla, levelOf, hasChoNeig } from "./lib"
-import { lifecycle, queue, lightMap, frameSet, suppressedLocs, blockKey, parseKey, frameDypId, SUPP_BREAK, light_removeSource, entityLights, writes, trackOwner, untrackOwner, sourceLease, type Entry, type Kind } from "./state"
+import { invalidateNearbyViews, isWatched } from "./view"
+export { light_updateView, forgetPlayerView } from "./view"
+import { cfg, clamp15, getItemLight, updateExtinguishedEffect, pickLight, isFrame, nb, shortId, isLightable, lightKind, ownsBlock, needVanilla, levelOf, hasChoNeig } from "./lib"
+import { lifecycle, queue, lightMap, frameSet, suppressedLocs, suppressUntil, blockKey, parseKey, frameDypId, SUPP_BREAK, light_removeSource, entityLights, writes, trackOwner, untrackOwner, sourceLease, type Entry, type Kind } from "./state"
 import { forget, toVanilla, restoreFromDYP, unchanged, writeLight, clsLight as clsLight } from "./storage"
 export { isManagedLight, suppressLight, light_flush } from "./storage"
 export { light_removeSource } from "./state"
@@ -16,16 +19,17 @@ const {
     ENABLED, LIGHT_ENTITY, REDUCE_LIGHT, LIGHT_FIRE_LEVEL, LIGHT_RENDER_RADIUS,
     LIGHT_RENDER_PER_PLAYER, LIGHT_PLAYER_BATCH, LIGHT_QUERY_BATCH, LIGHT_PENDING_BATCH,
     LIGHT_FRAME_BATCH, DECAY_LIGHT_TICK, LIGHT_WIKI: light,
-    SKIP_RECHECK, PLUS, LIGHT_REDUCE_LINEAR, RESCAN_TICK
+    SKIP_RECHECK, PLUS, LIGHT_REDUCE_LINEAR, RESCAN_TICK, CLEAR_PLACEMENT
 } = cfg
 
 system.run(() => system.runJob(restoreFromDYP()))
 const putLight = (tick: number, block: Block, level: number, owner: string, lease: number) => {
     const key = blockKey(block)
-    if (tick < (suppressedLocs.get(key) ?? 0)) return
+    if ((CLEAR_PLACEMENT && isWatched(key)) || tick < (suppressedLocs.get(key) ?? 0)) return
 
     let entry = lightMap.get(key)
     const q = writes.get(key)
+
     if (entry && !ownsBlock(block, entry) && !(q && unchanged(q))) {
         forget(key)
         entry = undefined
@@ -34,7 +38,7 @@ const putLight = (tick: number, block: Block, level: number, owner: string, leas
     if (!entry) {
         if (!isLightable(block, true)) return
         const kind = lightKind(block)
-        if (kind === 'skip') return suppressedLocs.set(key, tick + SKIP_RECHECK)
+        if (kind === 'skip') return suppressUntil(key, tick + SKIP_RECHECK)
         entry = {
             ...parseKey(key), level: clamp15(level),
             isWater: block.typeId === 'minecraft:water',
@@ -105,7 +109,7 @@ const stepLight = (key: string, entry: Entry) => {
         if (hasChoNeig(block)) {
             clsLight(block, entry)
             forget(key)
-            suppressedLocs.set(key, system.currentTick + SKIP_RECHECK)
+            suppressUntil(key, system.currentTick + SKIP_RECHECK)
             return
         }
 
@@ -127,7 +131,7 @@ const stepLight = (key: string, entry: Entry) => {
             if (kind === 'skip') {
                 clsLight(block, entry)
                 forget(key)
-                suppressedLocs.set(key, system.currentTick + SKIP_RECHECK)
+                suppressUntil(key, system.currentTick + SKIP_RECHECK)
                 return
             }
 
@@ -147,10 +151,14 @@ const stepLight = (key: string, entry: Entry) => {
 
 // iterator find new guy
 let pending = lightMap.entries()
+let nextSuppClean = 0
 export const light_pending = (tick: number) => {
     if (lifecycle.restoring) return
-    if (tick % 200 === 0) for (const [key, until] of suppressedLocs)
-        if (until <= tick) suppressedLocs.delete(key)
+    if (tick >= nextSuppClean) {
+        for (const [key, until] of suppressedLocs)
+            if (until <= tick) suppressedLocs.delete(key)
+        nextSuppClean = tick + 200
+    }
     const count = Math.min(lightMap.size, LIGHT_PENDING_BATCH)
     for (let i = 0; i < count; i++) {
         let next = pending.next()
@@ -162,14 +170,16 @@ export const light_pending = (tick: number) => {
 
 const lightUp = (en: Entity, mainId: string | undefined, offId: string | undefined, height: number, tick: number) => {
     try {
-        const a = getItemLight(mainId, en, tick)
+        const main = getItemLight(mainId, en)
+        const off = getItemLight(offId, en)
+        updateExtinguishedEffect(en, main === null || off === null, tick)
         const b = Math.max(
-            getItemLight(offId, en, tick),
+            off ?? 0,
             en.getComponent(EntityComponentTypes.OnFire)
                 ? LIGHT_FIRE_LEVEL
                 : 0
         )
-        sowLight(en.dimension.getBlock(en.location), pickLight(a, b), en.id, height)
+        sowLight(en.dimension.getBlock(en.location), pickLight(main ?? 0, b), en.id, height)
     } catch (e) {
         light_removeSource(en.id)
         if ( // void
@@ -228,6 +238,8 @@ export const light_entities = (tick: number) => {
 
 export const light_player = (player: Player, tick: number) => {
     if (!ENABLED || lifecycle.restoring) return
+    if (cache.getPlayer(player, 'gameMode') === GameMode.Spectator) return
+
     try { lightUp(player, getHeld(player)?.typeId, getHeld(player, EquipmentSlot.Offhand)?.typeId, 3, tick) }
     catch { light_removeSource(player.id) }
 }
@@ -238,7 +250,8 @@ export const light_playerPlaceBlock = ({ block }: PlayerPlaceBlockAfterEvent) =>
     forget(key)
 
     if (!ENABLED) return
-    suppressedLocs.set(key, system.currentTick + SUPP_BREAK)
+    if (CLEAR_PLACEMENT) invalidateNearbyViews(block)
+    suppressUntil(key, system.currentTick + SUPP_BREAK)
     if (block && block.typeId === 'minecraft:scaffolding') {
         const below = nb(block, 0, -1, 0)
         const entry = below && lightMap.get(blockKey(below))
@@ -287,4 +300,7 @@ export const light_processFrames = () => {
     }
 }
 
-export const light_playerBreakBlock = ({ block }: PlayerBreakBlockBeforeEvent) => { suppressedLocs.set(blockKey(block), system.currentTick + SUPP_BREAK) }
+export const light_playerBreakBlock = ({ block }: PlayerBreakBlockBeforeEvent) => {
+    if (CLEAR_PLACEMENT) invalidateNearbyViews(block)
+    suppressUntil(blockKey(block), system.currentTick + SUPP_BREAK)
+}

@@ -45,9 +45,15 @@ const on = <E extends object>(signal: { subscribe(callback: (event: E) => void):
     if (handlers.length === 0) return
 
     signal.subscribe(event => {
+        if (!RUNTIME.OFFHAND_COMPATIBILITY && (event as { handSlot?: unknown }).handSlot === "Offhand") return
         for (const handle of handlers) {
-            if (isInteractionHandled(event) || (event as { cancel?: boolean }).cancel) break
-            handle(event)
+            if (
+                isInteractionHandled(event) ||
+                (event as { cancel?: boolean }).cancel
+            ) break
+
+            try { handle(event) }
+            catch (e) { console.warn(`§7§oQoF/${handle.name} §c${e}`) }
         }
     })
 }
@@ -56,6 +62,7 @@ const on = <E extends object>(signal: { subscribe(callback: (event: E) => void):
 system.run(() => {
     // init
     const everyTick = enabledOnly<[number]>([
+        [LIGHT.CLEAR_PLACEMENT, light.light_updateView],
         [true, light.light_pending],
         [LIGHT.ENABLED, light.light_processFrames],
         [LIGHT.ENABLED, light.light_entities],
@@ -68,7 +75,7 @@ system.run(() => {
         [LIGHT.ENABLED, light.light_player],
         [FARMGUARD.ENABLED, farmguard.farmguard_player],
         [CARRIED_CHEST.ENABLED, chest.chest_player],
-        [true, offhand.offhand_player]
+        [RUNTIME.OFFHAND.ENABLED, offhand.offhand_player]
     ])
 
     // init player loop
@@ -82,9 +89,17 @@ system.run(() => {
         const players = cache.getCachedPlayers()
         const isCacheUp = tick % 1200 === 0
 
-        for (const run of everyTick) run(tick)
+        for (const run of everyTick) {
+            try { run(tick) }
+            catch (e) { if (DEBUG) console.warn(`§c[QoF iet] ${run.name}§7 ${e}`) }
+        }
+
         for (const player of players) {
-            for (const run of perPlayer) run(player, tick)
+            if (!player.isValid) continue
+            for (const run of perPlayer) {
+                try { run(player, tick) }
+                catch (e) { if (DEBUG) console.warn(`§c[QoF iep] ${run.name} §7${e}`) }
+            }
             if (isCacheUp) cache.update("player", player.id, { permissionLevel: player.playerPermissionLevel })
         }
 
@@ -95,12 +110,13 @@ system.run(() => {
 
 // world handlers
 on(world.afterEvents.entityDie, [
-    [CARRIED_CHEST.ENABLED && cache.getGameRule("keepInventory") === false,
+    [CARRIED_CHEST.ENABLED,
     ((d) =>
+        cache.getGameRule('keepInventory') === false &&
         d.deadEntity?.typeId === 'minecraft:player' &&
         chest.chest_entityDie(d)
     )],
-    [cache.getGameRule("doMobLoot") === true, ((d) => loots.loots_entityDie(d))]
+    [true, ((d) => (cache.getGameRule("doMobLoot") === true) && loots.loots_entityDie(d))]
 ])
 
 on(world.afterEvents.entityRemove, [
@@ -155,6 +171,7 @@ on(world.afterEvents.playerLeave, [
     [true, cache.player_track_stop],
     [true, ({ playerId: id }) => {
         light.light_removeSource(id)
+        if (LIGHT.CLEAR_PLACEMENT) light.forgetPlayerView(id)
         chest.chest_playerLeave(id)
         brush.brush_playerLeave(id)
         swing.swing_playerLeave(id)
@@ -180,8 +197,8 @@ if (OPENABLE.ENABLED && OPENABLE.KNOCK) {
     )
 }
 
-on(world.afterEvents.projectileHitBlock, [[WATER_CAULDRON.ENABLED, (d) => splash.projectileHit(d.projectile, d.getBlockHit()?.block?.location, d.dimension)]])
-on(world.afterEvents.projectileHitEntity, [[WATER_CAULDRON.ENABLED, (d) => splash.projectileHit(d.projectile, d.getEntityHit()?.entity?.location, d.dimension)]])
+on(world.afterEvents.projectileHitBlock, [[WATER_CONCRETE.ENABLED, (d) => splash.projectileHit(d.projectile, d.getBlockHit()?.block?.location, d.dimension)]])
+on(world.afterEvents.projectileHitEntity, [[WATER_CONCRETE.ENABLED, (d) => splash.projectileHit(d.projectile, d.getEntityHit()?.entity?.location, d.dimension)]])
 
 // core routes
 world.beforeEvents.entityItemPickup.subscribe(pickup.helper_entityItemPickup)

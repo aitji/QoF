@@ -2,17 +2,17 @@
     "format_version": "1.20.10",
     "minecraft:recipe_shapeless": {
         "description": {
-            "identifier": "black_green_to_brown"
+            "identifier": "qof:purple_orange_to_brown"
         },
         "tags": [
             "crafting_table"
         ],
         "ingredients": [
             {
-                "item": "minecraft:black_dye"
+                "item": "minecraft:purple_dye"
             },
             {
-                "item": "minecraft:green_dye"
+                "item": "minecraft:orange_dye"
             }
         ],
         "result": {
@@ -21,10 +21,10 @@
         },
         "unlock": [
             {
-                "item": "minecraft:black_dye"
+                "item": "minecraft:purple_dye"
             },
             {
-                "item": "minecraft:green_dye"
+                "item": "minecraft:orange_dye"
             }
         ]
     }

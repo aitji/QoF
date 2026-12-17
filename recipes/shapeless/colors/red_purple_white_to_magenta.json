@@ -2,26 +2,32 @@
     "format_version": "1.20.10",
     "minecraft:recipe_shapeless": {
         "description": {
-            "identifier": "green_white_to_lime"
+            "identifier": "qof:red_purple_white_to_magenta"
         },
         "tags": [
             "crafting_table"
         ],
         "ingredients": [
             {
-                "item": "minecraft:green_dye"
+                "item": "minecraft:red_dye"
+            },
+            {
+                "item": "minecraft:purple_dye"
             },
             {
                 "item": "minecraft:white_dye"
             }
         ],
         "result": {
-            "item": "minecraft:lime_dye",
-            "count": 2
+            "item": "minecraft:magenta_dye",
+            "count": 3
         },
         "unlock": [
             {
-                "item": "minecraft:green_dye"
+                "item": "minecraft:red_dye"
+            },
+            {
+                "item": "minecraft:purple_dye"
             },
             {
                 "item": "minecraft:white_dye"

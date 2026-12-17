@@ -28,16 +28,18 @@ const harden = (block: Block, dimension: Dimension) => {
 }
 
 const convertPowder = (location: Vector3, dimension: Dimension) => {
-    const origin = dimension.getBlock(location)
+    let origin: Block | undefined
+    try { origin = dimension.getBlock(location) } catch { return 0 }
     if (!origin) return 0
 
     let count = 0
     for (const offset of OFFSETS) {
-        const block = origin.offset(offset)
-        if (!block?.typeId.endsWith('concrete_powder')) continue
-
-        harden(block, dimension)
-        count++
+        try {
+            const block = origin.offset(offset)
+            if (!block?.typeId.startsWith('minecraft:') || !block.typeId.endsWith('_concrete_powder')) continue
+            harden(block, dimension)
+            count++
+        } catch { }
     }
     return count
 }
@@ -58,8 +60,6 @@ export const splash_pending = (tick: number) => {
     for (const area of LINGERING) {
         const { location, dimension } = area
         if (tick > area.until) {
-            const cloud = dimension.getEntities({ type: "minecraft:area_effect_cloud", maxDistance: 2, closest: 1, location })[0]
-            if (cloud) tryRemove(cloud)
             LINGERING.delete(area)
             continue
         }

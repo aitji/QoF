@@ -112,15 +112,16 @@ const planDye = (fluid: BlockFluidContainerComponent, itemStack: ItemStack) => {
     if (fluid.fillLevel <= 0) return
     const { red, green, blue } = fluid.fluidColor
     const isWater = red === 0 && green === 0 && blue === 0
-    const nearest = isWater ? undefined : getNearestDye(red, green, blue)
-    if (!isWater && !nearest) return
+    const nearest = isWater || !FIND_NEAR_COLOR ? undefined : getNearestDye(red, green, blue)
+    if (FIND_NEAR_COLOR && !isWater && !nearest) return
     const dye = nearest?.color
     const id = itemStack.typeId
+    if (!FIND_NEAR_COLOR && (!HARDENED_POWDER || !id.endsWith('_concrete_powder'))) return
     const entry = DYEABLE.find(e => e.match(id))
     if (!entry) return
 
     const clean = entry.clean(id)
-    const resultId = dye ? entry.dyed(id, dye) : clean
+    const resultId = !FIND_NEAR_COLOR ? id.replace('_powder', '') : dye ? entry.dyed(id, dye) : clean
     if (!resultId) return
 
     const { allowClean } = entry

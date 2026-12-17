@@ -16,7 +16,7 @@ const ROOT = __dirname
 const recipe = (input, output) => ({
     format_version: "1.20.10",
     "minecraft:recipe_furnace": {
-        description: { identifier: `minecraft:${input}_to_${output}` },
+        description: { identifier: `qof:${input}_to_${output}` },
         tags: ["blast_furnace", "furnace"],
         input: `minecraft:${input}`,
         output: `minecraft:${output}`,

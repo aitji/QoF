@@ -2,7 +2,7 @@
     "format_version": "1.20.10",
     "minecraft:recipe_shapeless": {
         "description": {
-            "identifier": "lime_blue_to_cyan"
+            "identifier": "qof:lime_blue_to_cyan"
         },
         "tags": [
             "crafting_table"

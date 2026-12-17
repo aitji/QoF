@@ -24,10 +24,13 @@ Thumbs.db
 .env
 .env.*
 * copy*
-*test*
 dev/entity.json
 
 .vscode/
 .idea/
 node_modules/
 src/todo.md
+
+/tools/*
+__pycache__/
+*.pyc

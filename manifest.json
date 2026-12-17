@@ -1,261 +1,346 @@
 {
-  "format_version": 3,
-  "header": {
-    "description": "§7Nice little features to make your game much better!",
-    "name": "§fQ§eo§fF §c(1.7.1)",
-    "uuid": "bfdc43e4-e4a8-4d50-8883-7d3bdd1667de",
-    "version": "1.7.1",
-    "min_engine_version": "1.26.70"
-  },
-  "metadata": {
-    "authors": ["aitji", "pickerth-12"],
-    "product_type": "addon",
-    "license": "QoF Noncommercial License 1.0",
-    "url": "https://github.com/aitji/QoF"
-  },
-  "dependencies": [
-    {"module_name": "@minecraft/server","version": "2.12.0"},
-    {"uuid": "d5db87ea-f84d-4c92-b8a4-732c5a0dc569","version": "1.7.0"}
-  ],
-  "modules": [
-    {"type": "data","uuid": "1f6786c8-d69d-4c59-a27f-f061e62ccde6","version": "1.0.0"},
-    {"type": "script","uuid": "d71d1934-0d8d-46aa-b148-bb701eba33aa","version": "1.0.0","entry": "scripts/index.js", "language": "javascript"}
-  ],
-  "subpacks": [
-    {
-      "folder_name": "bat-disabled",
-      "name": "§l§cQ§r§lo§cF§r §7by §c@aitji§r (script) & §9@pickerth-12§r (design). Tweak anything below to your liking!\n§7Changing a setting requires §l§4/reload§r§7 or §l§4relog§r§7 to take effect.\n\nDisable §6Bat Barter§7 players can no longer trade glow berries with bats",
-      "memory_performance_tier": 0
+    "format_version": 3,
+    "header": {
+        "description": "§7Nice little features to make your game much better!",
+        "name": "§fQ§eo§fF §c(1.7.4)",
+        "uuid": "bfdc43e4-e4a8-4d50-8883-7d3bdd1667de",
+        "version": "1.7.4",
+        "min_engine_version": "1.26.70"
     },
-    {
-      "folder_name": "bat-enabled",
-      "name": "§l§cQ§r§lo§cF§r §7by §c@aitji§r (script) & §9@pickerth-12§r (design). Tweak anything below to your liking!\n§7Changing a setting requires §l§4/reload§r§7 or §l§4relog§r§7 to take effect.\n\nEnable §6Bat Barter§7 players can trade glow berries with bats",
-      "memory_performance_tier": 0
-    }
-  ],
-  "settings": [
-    {
-      "type": "slider",
-      "text": "§l§6General§r §7------------------------------------------------\n§7Update speed §8(lower = more responsive, higher = better performance)",
-      "name": "qof:INTERVAL_DELAY",
-      "min": 0,
-      "max": 20,
-      "step": 1,
-      "default": 1
+    "metadata": {
+        "authors": [
+            "aitji",
+            "pickerth-12"
+        ],
+        "product_type": "addon",
+        "license": "QoF Noncommercial License 1.0",
+        "url": "https://github.com/aitji/QoF"
     },
-    {
-      "type": "toggle",
-      "text": "§7Tool durability used by §fAuto Harvest§7, §fsign-unwaxing§7 and §fBrush Cleaning",
-      "name": "qof:CONSUME_DURABILITY",
-      "default": true
-    },
-
-
-
-    {
-      "type": "dropdown",
-      "text": "§l§6Dynamic Light§r §7------------------------------------------\n§7Light up your hand when holding a light source:",
-      "name": "qof:LIGHT.MODE",
-      "options": [
-        {"name": "off", "text": "Off"},
-        {"name": "dim", "text": "Dim"},
-        {"name": "normal", "text": "Normal"},
-        {"name": "bright", "text": "Bright"}
-      ],
-      "default": "normal"
-    },
-    {
-      "type": "dropdown",
-      "text": "§7Light Source Priority:",
-      "name": "qof:LIGHT.PRIORITY",
-      "options": [
-        {"name": "brightest", "text": "Prefer Brightest"},
-        {"name": "main", "text": "Prefer Mainhand"},
-        {"name": "off", "text": "Prefer Offhand (Fire)"},
-        {"name": "combined", "text": "Combined (Sum)"},
-        {"name": "hypot", "text": "Combined (Hypotenuse)"}
-      ],
-      "default": "brightest"
-    },
-
-
-
-    {
-      "type": "dropdown",
-      "text": "§l§6Composter§r §7---------------------------------------------\n§7Compost more items than vanilla allows:",
-      "name": "qof:COMPOSTER.MODE",
-      "options": [
-        {"name": "off", "text": "Off"},
-        {"name": "basic", "text": "On"},
-        {"name": "hopper", "text": "On & hopper feeding §c(can affect performance)"}
-      ],
-      "default": "hopper"
-    },
-
-
-
-    {
-      "type": "dropdown",
-      "text": "§l§6Carry Containers§r §7--------------------------------------\n§7Sneak + click a chest or barrel to pick it up and carry it\n§7Carrying containers:",
-      "name": "qof:CARRIED_CHEST.MODE",
-      "options": [
-        {"name": "off", "text": "Off§7, can't carry container"},
-        {"name": "jump", "text": "On§7, can jump while carrying"},
-        {"name": "no_jump", "text": "On§7, can't jump while carrying §8(still can swim)"}
-      ],
-      "default": "jump"
-    },
-
-
-
-    {
-      "type": "dropdown",
-      "text": "§l§6Harden Powder§r §7----------------------------------------\n§7Let concrete powder harden when it touches water:",
-      "name": "qof:WATER_CONCRETE.MODE",
-      "options": [
-        {"name": "off", "text": "Off"},
-        {"name": "slow", "text": "Slow"},
-        {"name": "normal", "text": "Normal"},
-        {"name": "fast", "text": "Fast"}
-      ],
-      "default": "normal"
-    },
-
-
-
-    {
-      "type": "dropdown",
-      "text": "§l§6Auto Harvest§r §7------------------------------------------\n§7Automatically harvest and replant fully-grown crops:",
-      "name": "qof:HARVEST.MODE",
-      "options": [
-        {"name": "off", "text": "Off"},
-        {"name": "free", "text": "On, free replanting"},
-        {"name": "consume", "text": "On, consumes a seed per replant"}
-      ],
-      "default": "consume"
-    },
-
-
-
-    {
-      "type": "dropdown",
-      "text": "§l§6Cauldrons§r §7-----------------------------------------------\n§7Allow more items to interact with cauldrons:",
-      "name": "qof:WATER_CAULDRON.MODE",
-      "options": [
-        {"name": "off", "text": "Off"},
-        {"name": "dye", "text": "Dye§7, color-matching only"},
-        {"name": "concrete", "text": "Concrete§7, hardening only"},
-        {"name": "both", "text": "Both§7, Dye & Concrete"}
-      ],
-      "default": "both"
-    },
-
-
-
-    {
-      "type": "dropdown",
-      "text": "§l§6Openable§r §7--------------------------------------------\n§7Open/close doors, fence gates and trapdoors together:",
-      "name": "qof:OPENABLE.MODE",
-      "options": [
-        {"name": "off", "text": "Off"},
-        {"name": "on", "text": "On"},
-        {"name": "iron", "text": "On & open iron doors by hand"}
-      ],
-      "default": "on"
-    },
-    {
-      "type": "toggle",
-      "text": "Auto-close §7doors and gates when no player is nearby",
-      "name": "qof:OPENABLE.AUTO_CLOSE",
-      "default": false
-    },
-    {
-      "type": "toggle",
-      "text": "Ring a nearby bell §7when opening a door §o(shop bell)",
-      "name": "qof:OPENABLE.SHOP_BELL",
-      "default": true
-    },
-    {
-      "type": "toggle",
-      "text": "Knock sound §7when hitting a door",
-      "name": "qof:OPENABLE.KNOCK",
-      "default": true
-    },
-
-
-
-    {
-      "type": "dropdown",
-      "text": "§l§6Farm Guard§r §7--------------------------------------------\n§7Stop farmland from being trampled when you land on it:",
-      "name": "qof:FARMGUARD.MODE",
-      "options": [
-        {"name": "off", "text": "Off§7, vanilla trampling"},
-        {"name": "on", "text": "Only Safe§7, sneaking / Feather Falling"},
-        {"name": "safe", "text": "Always Safe§7, farmland is never trampled"}
-      ],
-      "default": "on"
-    },
-
-
-
-    {
-      "type": "label",
-      "text": "§l§6Misc§r §7---------------------------------------------------"
-    },
-    {
-      "type": "toggle",
-      "text": "§7Repair anvils with Iron Ingots §8(custom feature, not vanilla)",
-      "name": "qof:REPAIR_ANVIL.ENABLED",
-      "default": true
-    },
-    {
-      "type": "toggle",
-      "text": "§7Open/close both sides of a double door together",
-      "name": "qof:OPENABLE.ENABLED",
-      "default": true
-    },
-    {
-      "type": "toggle",
-      "text": "§7Allow unwaxing signs with an axe",
-      "name": "qof:WAXED_OF.ENABLED",
-      "default": true
-    },
-    {
-      "type": "toggle",
-      "text": "§7Brush moss off using Brush",
-      "name": "qof:BRUSH_CLEANING.ENABLED",
-      "default": true
-    },
-    {
-      "type": "toggle",
-      "text": "§7Use dye on placed block",
-      "name": "qof:BLOCK_DYE.ENABLED",
-      "default": true
-    },
-    {
-      "type": "toggle",
-      "text": "§7Double-sneak to swap items between your mainhand and offhand",
-      "name": "qof:OFFHAND_SWAP.ENABLED",
-      "default": false
-    },
-    {
-      "type": "toggle",
-      "text": "§7Allow bonemeal expansion §8(e.g. cactus)",
-      "name": "qof:BONEMEAL.ENABLED",
-      "default": true
-    },
-
-
-
-    {
-      "type": "label",
-      "text": "§l§cDeveloper§r §7---------------------------------------------"
-    },
-    {
-      "type": "toggle",
-      "text": "§cDebug mode §8(spammy logs in chat/console, leave off)",
-      "name": "qof:DEBUG",
-      "default": true
-    }
-  ]
+    "dependencies": [
+        {
+            "module_name": "@minecraft/server",
+            "version": "2.12.0"
+        },
+        {
+            "uuid": "d5db87ea-f84d-4c92-b8a4-732c5a0dc569",
+            "version": "1.7.0"
+        }
+    ],
+    "modules": [
+        {
+            "type": "data",
+            "uuid": "1f6786c8-d69d-4c59-a27f-f061e62ccde6",
+            "version": "1.0.0"
+        },
+        {
+            "type": "script",
+            "uuid": "d71d1934-0d8d-46aa-b148-bb701eba33aa",
+            "version": "1.0.0",
+            "entry": "scripts/index.js",
+            "language": "javascript"
+        }
+    ],
+    "subpacks": [
+        {
+            "folder_name": "bat-disabled",
+            "name": "§l§cQ§r§lo§cF§r §7by §c@aitji§r (script) & §9@pickerth-12§r (design). Tweak anything below to your liking!\n§7Changing a setting requires §l§4/reload§r§7 or §l§4relog§r§7 to take effect.\n\nDisable §6Bat Barter§7 players can no longer trade glow berries with bats",
+            "memory_performance_tier": 0
+        },
+        {
+            "folder_name": "bat-enabled",
+            "name": "§l§cQ§r§lo§cF§r §7by §c@aitji§r (script) & §9@pickerth-12§r (design). Tweak anything below to your liking!\n§7Changing a setting requires §l§4/reload§r§7 or §l§4relog§r§7 to take effect.\n\nEnable §6Bat Barter§7 players can trade glow berries with bats",
+            "memory_performance_tier": 0
+        }
+    ],
+    "settings": [
+        {
+            "type": "slider",
+            "text": "§l§6General§r §7------------------------------------------------\n§7Update speed §8(lower = more responsive, higher = better performance)",
+            "name": "qof:INTERVAL_DELAY",
+            "min": 1,
+            "max": 20,
+            "step": 1,
+            "default": 1
+        },
+        {
+            "type": "toggle",
+            "text": "§7Tool durability used by §fAuto Harvest§7, §fsign-unwaxing§7 and §fBrush Cleaning",
+            "name": "qof:CONSUME_DURABILITY",
+            "default": true
+        },
+        {
+            "type": "dropdown",
+            "text": "§l§6Dynamic Light§r §7------------------------------------------\n§7Light up your hand when holding a light source: §c(can affect performance)",
+            "name": "qof:LIGHT.MODE",
+            "options": [
+                {
+                    "name": "off",
+                    "text": "Off §7disabled dynamic light"
+                },
+                {
+                    "name": "dim",
+                    "text": "Dim §7vanilla light level but reduce 60%"
+                },
+                {
+                    "name": "normal",
+                    "text": "Normal §7vanilla light level but reduce 30%"
+                },
+                {
+                    "name": "bright",
+                    "text": "Bright §7use vanilla light level"
+                }
+            ],
+            "default": "normal"
+        },
+        {
+            "type": "dropdown",
+            "text": "§7Light Source Priority:",
+            "name": "qof:LIGHT.PRIORITY",
+            "options": [
+                {
+                    "name": "brightest",
+                    "text": "Prefer Brightest"
+                },
+                {
+                    "name": "main",
+                    "text": "Prefer Mainhand"
+                },
+                {
+                    "name": "off",
+                    "text": "Prefer Offhand (Fire)"
+                },
+                {
+                    "name": "combined",
+                    "text": "Combined (Sum)"
+                },
+                {
+                    "name": "hypot",
+                    "text": "Combined (Hypotenuse)"
+                }
+            ],
+            "default": "brightest"
+        },
+        {
+            "type": "toggle",
+            "text": "Clear light blocks where you aim §7suitable for building §c(can affect performance)",
+            "name": "qof:LIGHT.CLEAR_PLACEMENT",
+            "default": true
+        },
+        {
+            "type": "dropdown",
+            "text": "§l§6Composter§r §7---------------------------------------------\n§7Compost more items than vanilla allows:",
+            "name": "qof:COMPOSTER.MODE",
+            "options": [
+                {
+                    "name": "off",
+                    "text": "Off"
+                },
+                {
+                    "name": "basic",
+                    "text": "On"
+                },
+                {
+                    "name": "hopper",
+                    "text": "On & hopper feeding §c(can affect performance)"
+                }
+            ],
+            "default": "hopper"
+        },
+        {
+            "type": "dropdown",
+            "text": "§l§6Carry Containers§r §7--------------------------------------\n§7Sneak + click a chest or barrel to pick it up and carry it\n§7Carrying containers:",
+            "name": "qof:CARRIED_CHEST.MODE",
+            "options": [
+                {
+                    "name": "off",
+                    "text": "Off§7, can't carry container"
+                },
+                {
+                    "name": "jump",
+                    "text": "On§7, can jump while carrying"
+                },
+                {
+                    "name": "no_jump",
+                    "text": "On§7, can't jump while carrying §8(still can swim)"
+                }
+            ],
+            "default": "jump"
+        },
+        {
+            "type": "dropdown",
+            "text": "§l§6Harden Powder§r §7----------------------------------------\n§7Let concrete powder harden when it touches water:",
+            "name": "qof:WATER_CONCRETE.MODE",
+            "options": [
+                {
+                    "name": "off",
+                    "text": "Off"
+                },
+                {
+                    "name": "slow",
+                    "text": "Slow"
+                },
+                {
+                    "name": "normal",
+                    "text": "Normal"
+                },
+                {
+                    "name": "fast",
+                    "text": "Fast"
+                }
+            ],
+            "default": "normal"
+        },
+        {
+            "type": "dropdown",
+            "text": "§l§6Auto Harvest§r §7------------------------------------------\n§7Automatically harvest and replant fully-grown crops:",
+            "name": "qof:HARVEST.MODE",
+            "options": [
+                {
+                    "name": "off",
+                    "text": "Off"
+                },
+                {
+                    "name": "free",
+                    "text": "On, free replanting"
+                },
+                {
+                    "name": "consume",
+                    "text": "On, consumes a seed per replant"
+                }
+            ],
+            "default": "consume"
+        },
+        {
+            "type": "dropdown",
+            "text": "§l§6Cauldrons§r §7-----------------------------------------------\n§7Allow more items to interact with cauldrons:",
+            "name": "qof:WATER_CAULDRON.MODE",
+            "options": [
+                {
+                    "name": "off",
+                    "text": "Off"
+                },
+                {
+                    "name": "dye",
+                    "text": "Dye§7, color-matching only"
+                },
+                {
+                    "name": "concrete",
+                    "text": "Concrete§7, hardening only"
+                },
+                {
+                    "name": "both",
+                    "text": "Both§7, Dye & Concrete"
+                }
+            ],
+            "default": "both"
+        },
+        {
+            "type": "dropdown",
+            "text": "§l§6Openable§r §7--------------------------------------------\n§7Open/close doors, fence gates and trapdoors together:",
+            "name": "qof:OPENABLE.MODE",
+            "options": [
+                {
+                    "name": "off",
+                    "text": "Off"
+                },
+                {
+                    "name": "on",
+                    "text": "On"
+                },
+                {
+                    "name": "iron",
+                    "text": "On & allow open iron doors by hand"
+                }
+            ],
+            "default": "on"
+        },
+        {
+            "type": "toggle",
+            "text": "Auto-close §7doors and gates when no player is nearby",
+            "name": "qof:OPENABLE.AUTO_CLOSE",
+            "default": false
+        },
+        {
+            "type": "toggle",
+            "text": "Ring a nearby bell §7when opening a door §o(shop bell)",
+            "name": "qof:OPENABLE.SHOP_BELL",
+            "default": true
+        },
+        {
+            "type": "toggle",
+            "text": "Knock sound §7when hitting a door",
+            "name": "qof:OPENABLE.KNOCK",
+            "default": true
+        },
+        {
+            "type": "dropdown",
+            "text": "§l§6Farm Guard§r §7--------------------------------------------\n§7Stop farmland from being trampled when you land on it:",
+            "name": "qof:FARMGUARD.MODE",
+            "options": [
+                {
+                    "name": "off",
+                    "text": "Off§7, vanilla trampling"
+                },
+                {
+                    "name": "on",
+                    "text": "Only Safe§7, sneaking / Feather Falling"
+                },
+                {
+                    "name": "safe",
+                    "text": "Always Safe§7, farmland is never trampled"
+                }
+            ],
+            "default": "on"
+        },
+        {
+            "type": "label",
+            "text": "§l§6Misc§r §7---------------------------------------------------"
+        },
+        {
+            "type": "toggle",
+            "text": "§7Repair §8anvils§7 with Iron Ingots",
+            "name": "qof:REPAIR_ANVIL.ENABLED",
+            "default": true
+        },
+        {
+            "type": "toggle",
+            "text": "§7Allow §gunwaxing§7 signs with an axe",
+            "name": "qof:WAXED_OF.ENABLED",
+            "default": true
+        },
+        {
+            "type": "toggle",
+            "text": "§7Brush §qmoss§7 off using Brush",
+            "name": "qof:BRUSH_CLEANING.ENABLED",
+            "default": true
+        },
+        {
+            "type": "toggle",
+            "text": "§7Use §cd§gy§3e§7 on placed blocks",
+            "name": "qof:BLOCK_DYE.ENABLED",
+            "default": true
+        },
+        {
+            "type": "toggle",
+            "text": "§7Offhand compatibility §e(required enabled offhand in experiment)",
+            "name": "qof:OFFHAND_COMPATIBILITY",
+            "default": false
+        },
+        {
+            "type": "toggle",
+            "text": "§7Allow bonemeal expansion §8(e.g. cactus)",
+            "name": "qof:BONEMEAL.ENABLED",
+            "default": true
+        },
+        {
+            "type": "label",
+            "text": "§l§cDeveloper§r §7---------------------------------------------"
+        },
+        {
+            "type": "toggle",
+            "text": "§cDebug mode §7spammy logs in chat/console, leave off",
+            "name": "qof:DEBUG",
+            "default": true
+        }
+    ]
 }

@@ -51,6 +51,7 @@ export const SETTINGS = Object.freeze({
         LIGHT_QUERY_BATCH: 4,
         LIGHT_FRAME_BATCH: 16,
         LIGHT_PRIORITY: 'brightest',
+        CLEAR_PLACEMENT: true,
         LIGHT_BLOCK: 'qof:light_block',
         VANILLA_LIGHT: 'minecraft:light_block',
         RESCAN_TICK: 20,
@@ -143,22 +144,22 @@ export const SETTINGS = Object.freeze({
             },
             14: { always: ['end_rod', 'glow_berries'], dry: ['torch', 'copper_torch'] },
             10: { always: ['crying_obsidian'], dry: ['soul_campfire', 'soul_lantern', 'soul_torch'] },
-            7: { always: ['enchanting_table', 'ender_chest', 'glow_lichen'], dry: ['redstone_torch'] },
+            7: { always: ['enchanting_table', 'ender_chest', 'glow_lichen'], dry: ['redstone_torch', 'blaze_rod', 'blaze_powder'] },
             6: { always: ['sculk_catalyst', 'vault'], wet: ['sea_pickle'] },
             5: { always: ['amethyst_cluster'] },
-            4: { always: ['large_amethyst_bud', 'trial_spawner'] },
-            3: { always: ['magma'] },
+            4: { always: ['large_amethyst_bud', 'trial_spawner', 'ice_crystal'] },
+            3: { always: ['magma', 'glowstone_dust', 'glow_ink_sac'] },
             2: { always: ['medium_amethyst_bud', 'firefly_bush'] },
             1: {
                 always: [
                     'brewing_stand', 'brown_mushroom', 'calibrated_sculk_sensor', 'dragon_egg',
-                    'end_portal_frame', 'sculk_sensor', 'small_amethyst_bud',
+                    'end_portal_frame', 'sculk_sensor', 'small_amethyst_bud', 'magma_cream',
                 ]
             },
         }),
         LIGHT_ENTITY: {
-            'minecraft:blaze': { light: 12 },
-            'minecraft:glow_squid': { light: 10 },
+            'minecraft:blaze': { light: 10 }, // blaze won't light spawn on 11
+            'minecraft:glow_squid': { light: 5 },
             'minecraft:allay': { light: 10 },
             'minecraft:vex': { light: 10 },
             'minecraft:magma_cube': { light: 9 },
@@ -266,7 +267,7 @@ export const SETTINGS = Object.freeze({
     },
 
     OFFHAND: {
-        ENABLED: true,
+        ENABLED: false,
         DOUBLE_SNEAK_WINDOW_MOBILE: 20,
         DOUBLE_SNEAK_WINDOW_CONSOLE: 16,
         DOUBLE_SNEAK_WINDOW_DEFAULT: 12,
@@ -295,7 +296,7 @@ export const SETTINGS = Object.freeze({
     },
 
     OPENABLE: {
-        IRON_BY_HAND: true,
+        IRON_BY_HAND: false,
         AUTO_CLOSE: false,
         SHOP_BELL: true,
 

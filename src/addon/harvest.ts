@@ -32,6 +32,7 @@ export const resolveCocoaPermutation = (block: Block, originalDir: number) => {
 }
 
 const takeOffhandSeed = (player: Player, seed: string) => {
+    if (!RUNTIME.OFFHAND_COMPATIBILITY) return false
     const offhand = getHeld(player, EquipmentSlot.Offhand)
     if (offhand?.typeId !== seed) return false
 
@@ -59,15 +60,18 @@ const takeDropSeed = (dimension: Dimension, location: Vector3, seed: string) => 
         const stack = drop.getComponent(EntityComponentTypes.Item)?.itemStack
         if (!stack || stack.typeId !== seed) continue
 
-        if (stack.amount > 1) {
-            try {
-                const rest = dimension.spawnItem(reduceItem(stack), center)
-                pickupCooldown(rest)
-                rest.applyImpulse(drop.getVelocity())
-            } catch { /* air? */ }
+        let rest
+        try {
+            if (stack.amount > 1) rest = dimension.spawnItem(reduceItem(stack), drop.location)
+            try { drop.remove() }
+            catch {
+                rest?.remove()
+                continue
+            }
+        } catch { continue }
+        if (rest) {
+            try { pickupCooldown(rest) } catch { }
         }
-
-        if (!tryRemove(drop)) debug(`[harvest] cannot remove ${seed}`)
         return true
     }
     return false
@@ -120,13 +124,13 @@ export const harvest_playerBreakBlockAfter = (data: PlayerBreakBlockAfterEvent) 
         const worn = applyItemDamage(player, current.clone())
         if (worn.changed && !hand.write(worn.item)) return
     }
-    const offhandId = isCocoa ? undefined : getHeld(player, EquipmentSlot.Offhand)?.typeId
+    const offhandId = isCocoa || !RUNTIME.OFFHAND_COMPATIBILITY ? undefined : getHeld(player, EquipmentSlot.Offhand)?.typeId
     const swap = offhandId ? SEED_TO_PLANT[offhandId] : undefined
     const plantId = swap ?? typeId
     const plantSeed = swap ? offhandId! : crop.seed
     const { harvested, harvested_state } = crop
 
-    const next = harvested
+    const next = harvested && !swap
         ? BlockPermutation.resolve(plantId, { [harvested_state!]: harvested })
         : plantId === COCOA_ID
             ? resolveCocoaPermutation(target, originalDir)

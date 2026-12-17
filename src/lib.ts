@@ -20,14 +20,15 @@ export const OPPOSITE: Record<Dir, Dir> = { north: 'south', south: 'north', east
 export type SoundDef = { ID: string, VOLUME?: number | number[], PITCH?: number | number[] }
 
 // helpers
-export const debug = (message: string|number|boolean, player?: Player) => {
-    const bc = () => DEBUG && player ? player.sendMessage(message.toString()) : world.sendMessage(message.toString())
+export const debug = (message: string | number | boolean, player?: Player) => {
+    if (!DEBUG) return
+    const bc = () => player ? player.sendMessage(message.toString()) : world.sendMessage(message.toString())
     try { bc() }
     catch { system.run(() => bc()) }
 }
 export const rand = (min: number, max: number) => Math.random() * (max - min) + min
 export const checkRandom = (value: number | number[]) => Array.isArray(value) ? rand(value[0], value[1]) : value
-export const clamp = (n: number, min: number = 0, max: number = 8) => Math.max(min, Math.min(max, Math.floor(n)))
+export const clamp = (n: number, min: number = 0, max: number = 8) => Math.max(min, Math.min(max, Math.ceil(n))) // ceil; light level shouldn't be 0
 export const disSqu = (a: Vector3, b: Vector3) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z - b.z) ** 2
 export const sumLoc = (a: Vector3, b: Vector3): Vector3 => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z })
 export const floorLoc = (loc: Vector3): Vector3 => ({ x: Math.floor(loc.x), y: Math.floor(loc.y), z: Math.floor(loc.z) })
@@ -41,7 +42,7 @@ export function* roundRobin<T>(items: readonly T[], cursor: number, budget: numb
 export const cursor = (cursor: number, total: number, budget: number) => total === 0 ? 0 : (cursor + Math.min(budget, total)) % total
 export const isCreative = (player: Player) => player.getGameMode() === GameMode.Creative
 export const checkPerm = (player: Player): boolean => {
-    const level = cache.getPlayer(player, "permissionLevel")
+    const level = player.playerPermissionLevel
     return level !== PlayerPermissionLevel.Custom && level !== PlayerPermissionLevel.Visitor
 }
 
@@ -128,6 +129,7 @@ export const playSound = (dimension: Dimension, location: Vector3, sound: SoundD
 }
 
 export const setEqu = (entity: Entity, item?: ItemStack, slot: EquipmentSlot = EquipmentSlot.Mainhand, ignoreCreative = false, equ?: EntityEquippableComponent) => {
+    if (slot === EquipmentSlot.Offhand && !RUNTIME.OFFHAND_COMPATIBILITY) return false
     if (ignoreCreative && entity instanceof Player && isCreative(entity)) return false
     if (!equ) equ = getEqu(entity)
 
@@ -167,9 +169,10 @@ export const applyItemDamage = (player: Player, item: ItemStack) => { // only fo
     return { changed: true, item }
 }
 
-export const addItem = (player: Player, item: ItemStack, amount: number = item.amount): boolean => {
+export const addItem = (player: Player, item: ItemStack | undefined, amount: number = item?.amount || 1): boolean => {
     const container = getInv(player)?.container
     if (!container) return false
+    if (!item) return true // count as add air
 
     for (let left = amount; left > 0; left -= item.maxAmount) {
         const stack = item.clone()
@@ -182,6 +185,7 @@ export const addItem = (player: Player, item: ItemStack, amount: number = item.a
 }
 
 export const consumeOffhand = (player: Player, offhand: ItemStack) => {
+    if (!RUNTIME.OFFHAND_COMPATIBILITY) return false
     const hand = captureHand(player, offhand, EquipmentSlot.Offhand)
     return hand?.write(offhand.amount > 1 ? reduceItem(offhand) : undefined) ?? false
 }

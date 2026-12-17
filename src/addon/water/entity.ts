@@ -41,36 +41,48 @@ export const powder_entitySpawn = ({ entity }: EntitySpawnAfterEvent) => {
 const process = (id: string, now: number) => {
     const powder = queue.get(id)
     const entity = world.getEntity(id)
-    if (!powder || !entity) return queue.delete(id)
-
-    const wet = powder.readyAt !== 0
-    if (!wet && !entity.isInWater) return
-
-    if (!wet) {
-        powder.readyAt = now + wetDelay(powder.amount)
-        debug(`| wet delay ${(wetDelay(powder.amount) / 20).toFixed(2)}s.`)
-    }
-
-    if (now < powder.readyAt) {
-        powder.location = entity.location
-        powder.velocity = entity.getVelocity()
+    if (!powder || !entity?.isValid) return queue.delete(id)
+    const stack = entity.getComponent(EntityComponentTypes.Item)?.itemStack
+    if (!stack || stack.typeId !== `${NAMESPACE}${powder.color}${POWDER}`) return queue.delete(id)
+    if (!entity.isInWater || entity.dimension.id === 'minecraft:nether') {
+        powder.readyAt = 0
         return
     }
-
+    if (!powder.readyAt || powder.amount !== stack.amount) {
+        powder.amount = stack.amount
+        powder.readyAt = now + wetDelay(stack.amount)
+    }
+    if (now < powder.readyAt) return
     queue.delete(id)
 
-    const { color, amount, dimension, location, velocity } = powder
     system.runTimeout(() => {
-        if (!entity.isValid) return
+        try {
+            if (!entity.isValid) return
+            if (!entity.isInWater || entity.dimension.id === 'minecraft:nether') return powder_entitySpawn({ entity } as EntitySpawnAfterEvent)
 
-        const concrete = dimension.spawnItem(new ItemStack(`${NAMESPACE}${color}_concrete`, amount), location)
-        dimension.spawnParticle(DONE_PARTICLE, concrete.location)
-        playSound(dimension, concrete.location, DONE_SOUND)
+            const current = entity.getComponent(EntityComponentTypes.Item)?.itemStack
+            if (!current || current.typeId !== `${NAMESPACE}${powder.color}${POWDER}`) return
+            const dimension = entity.dimension
+            const location = entity.location
+            const velocity = entity.getVelocity()
+            const result = new ItemStack(`${NAMESPACE}${powder.color}_concrete`, current.amount)
+            result.nameTag = current.nameTag
+            result.setLore(current.getRawLore())
+            result.keepOnDeath = current.keepOnDeath
+            result.lockMode = current.lockMode
+            for (const key of current.getDynamicPropertyIds()) result.setDynamicProperty(key, current.getDynamicProperty(key))
+            const concrete = dimension.spawnItem(result, location)
+            try { entity.remove() }
+            catch {
+                concrete.remove()
+                powder_entitySpawn({ entity } as EntitySpawnAfterEvent)
+                return
+            }
 
-        if (KEEP_VELOCITY) concrete.applyImpulse(velocity)
-
-        // cannot remove entity ; try to remove concrete
-        if (!tryRemove(entity)) tryRemove(concrete)
+            if (KEEP_VELOCITY) concrete.applyImpulse(velocity)
+            dimension.spawnParticle(DONE_PARTICLE, location)
+            playSound(dimension, location, DONE_SOUND)
+        } catch (e) { debug(`§7concrete conversion: ${e}`) }
     }, PROCESS_DELAY)
 }
 
@@ -78,6 +90,9 @@ export const powder_pending = () => {
     const now = system.currentTick
     const ids = [...queue.keys()]
 
-    for (const id of roundRobin(ids, position, BATCH_SIZE)) process(id, now)
+    for (const id of roundRobin(ids, position, BATCH_SIZE)) {
+        try { process(id, now) }
+        catch { }
+    }
     position = cursor(position, ids.length, BATCH_SIZE)
 }

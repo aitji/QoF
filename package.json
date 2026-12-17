@@ -8,12 +8,14 @@
     },
     "license": "QoF Noncommercial License 1.0",
     "devDependencies": {
-        "@minecraft/server": "^2.12.0",
-        "typescript": "^6.0.2"
+        "@minecraft/server": "2.12.0",
+        "@minecraft/vanilla-data": "1.26.70",
+        "typescript": "6.0.2"
     },
     "scripts": {
         "dev": "tsc -w",
         "build": "tsc -p tsconfig.build.json",
-        "clean": "node -e \"require('fs').rmSync('scripts', { recursive: true, force: true })\""
+        "clean": "node -e \"require('fs').rmSync('scripts', { recursive: true, force: true })\"",
+        "mounts:update": "python tools/update_mounts.py --write"
     }
 }

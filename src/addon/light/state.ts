@@ -15,7 +15,10 @@ export type Entry = Pos & {
 export const lightMap = new Map<string, Entry>()
 export const frameSet = new Set<string>()
 export const entityLights = new Map<string, Set<string>>()
+export const extinguishedSources = new Set<string>()
 export const suppressedLocs = new Map<string, number>()
+export const suppressUntil = (key: string, until: number) =>
+    suppressedLocs.set(key, Math.max(until, suppressedLocs.get(key) ?? 0))
 export const legacyKeys = new Map<string, Set<string>>()
 export const journal = new LightJournal((id, value) => world.setDynamicProperty(id, value))
 export type Write = {
@@ -48,6 +51,7 @@ export const trackOwner = (owner: string, key: string) => {
     keys.add(key)
 }
 export const light_removeSource = (owner: string) => {
+    extinguishedSources.delete(owner)
     for (const key of entityLights.get(owner) ?? []) lightMap.get(key)?.sources.delete(owner)
     entityLights.delete(owner)
     queue.delete(owner)

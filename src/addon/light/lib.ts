@@ -1,6 +1,6 @@
 import { type Block, type BlockPermutation, type Entity } from "@minecraft/server"
 import { type StateName, clamp, isLightBlock, permOf, floorLoc, playSound, RUNTIME, sumLoc } from "../../lib"
-import { type Entry, type Kind } from "./state"
+import { extinguishedSources, type Entry, type Kind } from "./state"
 
 export const cfg = RUNTIME.LIGHT
 const { LIGHT_BLOCK, VANILLA_LIGHT, GRAVITY, SIDES, PLUS_3D, LIGHT_WIKI: light, FAIL_SOUND_INTERVAL, FAIL_PARTICLE, PARTICLE_OFFSET, SOUND_FAIL, PRIORITY, REDUCE_LIGHT } = cfg
@@ -96,7 +96,7 @@ export const ownsBlock = (block: Block, entry: Entry) => {
     )
 }
 
-export const getItemLight = (id: string | undefined, en: Entity, tick: number) => {
+export const getItemLight = (id: string | undefined, en: Entity) => {
     if (!id) return 0
 
     const data = light[shortId(id)]
@@ -108,13 +108,20 @@ export const getItemLight = (id: string | undefined, en: Entity, tick: number) =
     const inLiquid = en.isSwimming ? en.isInWater : !!(above?.isLiquid || above?.isWaterlogged)
     if (data.inLiquid === inLiquid) return data.light ?? 0
 
-    // dry
-    if (!data.inLiquid && tick % FAIL_SOUND_INTERVAL === 0) {
-        const { location, dimension } = en
-        dimension.spawnParticle(FAIL_PARTICLE, sumLoc(location, PARTICLE_OFFSET))
-        playSound(dimension, location, SOUND_FAIL)
+    return data.inLiquid ? 0 : null
+}
+
+export const updateExtinguishedEffect = (en: Entity, extinguished: boolean, tick: number) => {
+    if (!extinguished) {
+        extinguishedSources.delete(en.id)
+        return
     }
-    return 0
+    const { location, dimension } = en
+    if (!extinguishedSources.has(en.id)) {
+        dimension.spawnParticle(FAIL_PARTICLE, sumLoc(location, PARTICLE_OFFSET))
+        extinguishedSources.add(en.id)
+    }
+    if (tick % FAIL_SOUND_INTERVAL === 0) playSound(dimension, location, SOUND_FAIL)
 }
 
 export const pickLight = (a: number, b: number): number => {
