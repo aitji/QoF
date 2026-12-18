@@ -1,4 +1,4 @@
-import { type Block, type BlockPermutation, type Entity } from "@minecraft/server"
+import { type Block, type BlockPermutation, type Entity, LocationOutOfWorldBoundariesError } from "@minecraft/server"
 import { type StateName, clamp, isLightBlock, permOf, floorLoc, playSound, RUNTIME, sumLoc } from "../../lib"
 import { extinguishedSources, type Entry, type Kind } from "./state"
 
@@ -96,6 +96,33 @@ export const ownsBlock = (block: Block, entry: Entry) => {
     )
 }
 
+const HEAD_SUBMERSION = 0.25
+const isWaterBlock = (block?: Block) => !!block && (
+    block.isWaterlogged || block.typeId === 'minecraft:water' || block.typeId === 'minecraft:flowing_water'
+)
+
+const isLightInLiquid = (en: Entity) => {
+    if (en.typeId !== 'minecraft:player') {
+        if (en.isSwimming) return en.isInWater
+        const block = en.dimension.getBlock(floorLoc(en.location))
+        const above = block && nb(block, 0, 1, 0)
+        return !!(above?.isLiquid || above?.isWaterlogged)
+    }
+
+    const point = en.isSwimming ? en.location : sumLoc(en.getHeadLocation(), { x: 0, y: HEAD_SUBMERSION, z: 0 })
+    let block: Block | undefined
+    try { block = en.dimension.getBlock(floorLoc(point)) }
+    catch (e) {
+        if (e instanceof LocationOutOfWorldBoundariesError) return false
+        throw e
+    }
+    if (!block || !isWaterBlock(block)) return !!block?.isLiquid
+
+    const depth = block.isWaterlogged ? 0 : block.permutation.getState('liquid_depth') ?? 0
+    const height = (8 - (depth >= 8 ? 0 : depth)) / 9
+    return point.y < block.y + height || isWaterBlock(nb(block, 0, 1, 0))
+}
+
 export const getItemLight = (id: string | undefined, en: Entity) => {
     if (!id) return 0
 
@@ -103,9 +130,7 @@ export const getItemLight = (id: string | undefined, en: Entity) => {
     if (!data) return 0
     if (data.inLiquid === undefined) return data.light ?? 0
 
-    const block = en.dimension.getBlock(floorLoc(en.location))
-    const above = block && nb(block, 0, 1, 0)
-    const inLiquid = en.isSwimming ? en.isInWater : !!(above?.isLiquid || above?.isWaterlogged)
+    const inLiquid = isLightInLiquid(en)
     if (data.inLiquid === inLiquid) return data.light ?? 0
 
     return data.inLiquid ? 0 : null

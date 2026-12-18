@@ -144,7 +144,7 @@ export const SETTINGS = Object.freeze({
             },
             14: { always: ['end_rod', 'glow_berries'], dry: ['torch', 'copper_torch'] },
             10: { always: ['crying_obsidian'], dry: ['soul_campfire', 'soul_lantern', 'soul_torch'] },
-            7: { always: ['enchanting_table', 'ender_chest', 'glow_lichen'], dry: ['redstone_torch', 'blaze_rod', 'blaze_powder'] },
+            7: { always: ['enchanting_table', 'ender_chest', 'glow_lichen', 'blaze_rod'], dry: ['redstone_torch', 'blaze_powder'] },
             6: { always: ['sculk_catalyst', 'vault'], wet: ['sea_pickle'] },
             5: { always: ['amethyst_cluster'] },
             4: { always: ['large_amethyst_bud', 'trial_spawner', 'ice_crystal'] },
