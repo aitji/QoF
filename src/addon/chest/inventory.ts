@@ -142,10 +142,10 @@ export const block2inv = (block: Block, heldInv: Entity): Region | undefined => 
             if (!partnerCont) return
 
             for (const i of parked) safeMove(relayCont, i - their, partnerCont, i - their)
-        } catch (error) { console.warn(`[QoF chest relay] ${error}`) }
+        } catch (e) { debug(`§c[QoF chest] relay, ${e}`) }
         finally {
             try { recoverInventory(relay) }
-            catch (error) { console.warn(`[QoF chest recovery retained ${relay.id}] ${error}`) }
+            catch (e) { debug(`§c[QoF chest] recovery retained ${relay.id}, ${e}`) }
         }
     }, 1)
 

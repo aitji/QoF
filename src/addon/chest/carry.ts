@@ -75,7 +75,28 @@ export const forgetCarry = (id: string) => {
     alerted.delete(id)
 }
 
-export const chest_playerSpawn = ({ player, initialSpawn }: PlayerSpawnAfterEvent) => (initialSpawn) && chest_loadCarry(player)
+export const clsChest = (player: Player) => {
+    if (cache.getGameRule('keepInventory') === true) return
+
+    const container = getInv(player).container!
+    const { size } = container
+    for (let i = 0; i < size; i++) {
+        const item = container.getItem(i)
+        if (!item || !item.nameTag) continue
+        if (
+            item?.nameTag === CONTAINER_NAMETAG &&
+            item.lockMode === ItemLockMode.slot
+        ) {
+            container.setItem(i, undefined)
+            break
+        }
+    }
+}
+
+export const chest_playerSpawn = ({ player, initialSpawn }: PlayerSpawnAfterEvent) => {
+    if (initialSpawn) chest_loadCarry(player)
+    // clsChest(player) // redundant
+}
 export const setJump = (player: Player, allow: boolean) => {
     if (!PLAYER_JUMP.NO_JUMP_HOLD_CHEST) return
 
@@ -240,22 +261,24 @@ export const chest_entityDie = ({ deadEntity }: EntityDieAfterEvent) => {
     if (!RUNTIME.OFFHAND_COMPATIBILITY && carryData(player)?.hand === EquipmentSlot.Offhand) return
 
     const { location, dimension } = player
-    const playerInventorySize = getInv(player)?.container?.size ?? 36
+    const container = getInv(player).container!
+    const size = container?.size ?? 36
     const inv = findInv(player)
+    clsChest(player)
     if (!inv) return
 
     try {
         inv.teleport(location, { dimension })
         recoverInventory(inv)
-    } catch (error) {
-        console.warn(`[QoF death inventory retained ${inv.id}] ${error}`)
+    } catch (e) {
+        debug(`§c[chest ded] inventory retained ${inv.id}, ${e}`)
         return
     }
     setJump(player, true)
 
     system.runTimeout(() => {
         const drops = dimension.getEntities({
-            closest: DOUBLE_CHEST_SIZE + playerInventorySize + 6,
+            closest: DOUBLE_CHEST_SIZE + size + 6,
             type: "minecraft:item",
             maxDistance: 3,
             location,
