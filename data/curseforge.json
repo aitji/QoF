@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-17T04:45:39.239Z",
+  "fetchedAt": "2026-12-18T04:01:42.856Z",
   "screenshots": [
     {
       "id": 2099214,
@@ -276,25 +276,13 @@
     "issuesUrl": "",
     "sourceUrl": "https://github.com/aitji/QoF"
   },
-  "summary": "A Minecraft Bedrock addon that adds small vanilla-friendly features. Each module is configurable through the in-game pack settings panel.",
+  "summary": "A Minecraft Bedrock achievement friendly addon that adds small vanilla-friendly features. Each module is configurable through the in-game pack settings panel.",
   "status": 4,
-  "downloadCount": 30359,
-  "favoriteCount": 103,
+  "downloadCount": 30379,
+  "favoriteCount": 104,
   "isFeatured": false,
   "primaryCategoryId": 8830,
   "categories": [
-    {
-      "id": 4994,
-      "gameId": 78022,
-      "name": "Realistic",
-      "slug": "realistic",
-      "url": "https://www.curseforge.com/minecraft-bedrock/addons/texture-packs/realistic",
-      "iconUrl": "https://media.forgecdn.net/avatars/411/204/637629020069206170.png",
-      "dateModified": "2024-02-11T14:06:11.48Z",
-      "isClass": false,
-      "classId": 4984,
-      "parentCategoryId": 4987
-    },
     {
       "id": 8830,
       "gameId": 78022,
@@ -339,6 +327,18 @@
       "url": "https://www.curseforge.com/minecraft-bedrock/addons/multiplayer",
       "iconUrl": "https://media.forgecdn.net/avatars/1376/212/638893033575235347.png",
       "dateModified": "2025-07-28T12:42:37.523Z",
+      "isClass": false,
+      "classId": 4984,
+      "parentCategoryId": 4984
+    },
+    {
+      "id": 8837,
+      "gameId": 78022,
+      "name": "Performance",
+      "slug": "performance",
+      "url": "https://www.curseforge.com/minecraft-bedrock/addons/performance",
+      "iconUrl": "https://media.forgecdn.net/avatars/1376/224/638893038660290345.png",
+      "dateModified": "2025-07-28T12:51:06.03Z",
       "isClass": false,
       "classId": 4984,
       "parentCategoryId": 4984
@@ -619,10 +619,10 @@
   ],
   "latestEarlyAccessFilesIndexes": [],
   "dateCreated": "2026-03-31T13:03:36.853Z",
-  "dateModified": "2026-12-16T04:57:07.147Z",
+  "dateModified": "2026-12-18T02:59:00.603Z",
   "dateReleased": "2026-11-22T12:36:29.953Z",
   "allowModDistribution": true,
-  "gamePopularityRank": 5419,
+  "gamePopularityRank": 5836,
   "isAvailable": true,
   "hasCommentsEnabled": true,
   "licenseType": "Custom License",
