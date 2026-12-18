@@ -3,7 +3,7 @@ import { type StateName, clamp, isLightBlock, permOf, floorLoc, playSound, RUNTI
 import { extinguishedSources, type Entry, type Kind } from "./state"
 
 export const cfg = RUNTIME.LIGHT
-const { LIGHT_BLOCK, VANILLA_LIGHT, GRAVITY, SIDES, PLUS_3D, LIGHT_WIKI: light, FAIL_SOUND_INTERVAL, FAIL_PARTICLE, PARTICLE_OFFSET, SOUND_FAIL, PRIORITY, REDUCE_LIGHT } = cfg
+const { LIGHT_BLOCK, VANILLA_LIGHT, GRAVITY, SIDES, PLUS_3D, LIGHT_WIKI: light, FAIL_SOUND_INTERVAL, FAIL_PARTICLE, PARTICLE_OFFSET, SOUND_FAIL, PRIORITY, REDUCE_LIGHT, OBJECT_IGNORE_3D } = cfg
 const LEVEL = 'qof:light_level' as StateName
 
 export const clamp15 = (n: number) => clamp(n, 0, 15)
@@ -71,7 +71,8 @@ export const needVanilla = (block: Block) =>
 
 export const hasChoNeig = (block: Block) => PLUS_3D.some(o => {
     const id = nb(block, o.x, o.y, o.z)?.typeId
-    return id === 'minecraft:chorus_plant' || id === 'minecraft:chorus_flower'
+    if (!id) return false
+    return OBJECT_IGNORE_3D.has(id)
 })
 
 export const lightKind = (block: Block): Kind => {

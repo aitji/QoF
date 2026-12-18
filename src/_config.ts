@@ -62,6 +62,10 @@ export const SETTINGS = Object.freeze({
             'minecraft:dragon_egg',
             'minecraft:anvil', 'minecraft:chipped_anvil', 'minecraft:damaged_anvil'
         ]),
+        OBJECT_IGNORE_3D: new Set([
+            'minecraft:chorus_plant', 'minecraft:chorus_flower',
+            'minecraft:lava', 'minecraft:flowing_lava'
+        ]),
         PLUS_3D: Object.freeze([
             { x: 1, y: 0, z: 0 }, { x: -1, y: 0, z: 0 },
             { x: 0, y: 1, z: 0 }, { x: 0, y: -1, z: 0 },
