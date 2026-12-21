@@ -14,7 +14,7 @@
 </div>
 
 > [!NOTE]
-> A Minecraft Bedrock addon that adds small ${\color{#fff000}\textsf{vanilla-friendly}}$ features. Each module is configurable through the in-game pack settings panel.
+> A Minecraft Bedrock achievement friendly addon that adds small ${\color{#fff000}\textsf{vanilla-friendly}}$ features.
 
 <details open>
   <summary><strong><b>Table of Contents</b></strong></summary>
@@ -33,7 +33,10 @@
   - [Unwaxed Sign](#unwaxed-sign)
   - [Carrying Container](#carrying-container)
   - [Harvest](#harvest)
+  - [Farm Guard](#farm-guard)
+  - [Bone Meal+](#bone-meal)
   - [Mob Loot+](#mob-loot)
+  - [Bat Trader](#bat-trader)
   - [Recipe+](#recipe)
 - [Configuration References](#configuration-references)
 - [Take a Look](#take-a-look)
@@ -52,9 +55,11 @@
 - [x] Composter, Cauldron accepts more items
 - [x] Carry containers while preserving their contents
 - [x] Swap mainhand and offhand with a double sneak
-- [x] Harvest crops with automatic seed replanting, supports offhand seed priority
+- [x] Harvest crops with automatic seed replanting, `supports offhand seed priority`
+- [x] Protect farmland
+- [x] use bone meal on more plants
+- [x] Barter with bats using ${\color{#fff000}\textsf{glow berries}}$
 - [x] Extra mob drops
-- [x] Battering Bat with ${\color{#fff000}\textsf{glow berry}}$
 - [x] Extra crafting and smelting recipes
 
 ## Changelog
@@ -62,6 +67,8 @@
 <details open>
   <summary><strong>QoF's Releases</strong></summary>
 
+- QoF **Hands On** [v1.7.0](https://github.com/aitji/QoF/releases/tag/v1.7.0) · [Release notes](.github/changelogs/v1.7.0.md)
+  - `Pre-Release` QoF [v1.6.1](https://github.com/aitji/QoF/releases/tag/v1.6.1)
 - QoF **Unleashed** [v1.6.0](https://github.com/aitji/QoF/releases/tag/v1.6.0)
   - `Pre-Releases` Qof [v1.5.3](https://github.com/aitji/QoF/releases/tag/v1.5.3)
   - `Pre-Releases` Qof [v1.5.2](https://github.com/aitji/QoF/releases/tag/v1.5.2)
@@ -85,17 +92,14 @@
 
 ## Installation
 
-Download the `QoF` addon from one of these sources:
-
 - GitHub: https://github.com/aitji/QoF/releases
 - CurseForge: https://www.curseforge.com/minecraft-bedrock/addons/quality-of-feature
 - MCPEDL: https://mcpedl.com/quality-of-feature
 
 1. Download the latest `.mcaddon` file from the releases page.
-2. Open the file, Minecraft will automatically import the addon.
+2. Open the file in Minecraft to import both the behavior and resource packs.
 3. Open or create a world.
-4. Go to **Behavior Packs** and activate **QoF**.
-5. Configure settings in the pack settings panel inside the world settings.
+4. Go to **Behavior Packs** and **Resource Packs** and activate **QoF**.
 
 > Still having trouble? try shooting it here: [/w/Installation](https://qof.aitji.xyz/w/Installation)
 
@@ -104,6 +108,8 @@ Download the `QoF` addon from one of these sources:
 ### Dynamic Light
 
 Held and dropped items emit light based on their type. The light smoothly fades after the source moves away or is removed. `burning entities`, `glowing entities` and `item frames` also emit light based on what they contain.
+
+The **Light Source Priority** setting defaults to **Prefer Brightest**. You can also prioritize either hand or hypot combine light levels.
 
 <img src="https://cdn.jsdelivr.net/gh/aitji/QoF@sources/.github/img/showcase/light-water.gif" alt="Player holds conduit while swimming in ocean, light visible underwater" width="1080">
 
@@ -237,7 +243,7 @@ Held and dropped items emit light based on their type. The light smoothly fades 
 
 ### Openable
 
-Interacting with a door, fence gate or trapdoor now opens or closes its $\color{#fff000}\textsf{connected neighbours}$ at the same time, so double doors and long rows of gates or trapdoors stay in sync without any extra input. Works with every wood, copper and nether variant.
+Openable `(formerly Double Door)` opens or closes a door, fence gate or trapdoor and its $\color{#fff000}\textsf{connected neighbours}$ at the same time.
 
 <img src="https://cdn.jsdelivr.net/gh/aitji/QoF@sources/.github/img/showcase/doubledoor.gif" alt="Openable opening both sides simultaneously" width="1080">
 
@@ -280,6 +286,8 @@ Concrete powder items automatically harden into concrete when they come into con
 
 The conversion has a **stack-size-dependent delay**. Larger stacks take longer to harden, but the delay scales non-linearly, so doubling the stack size does not double the waiting time.
 
+Potion bottles harden single blocks, while splash and lingering potions can harden several blocks at once.
+
 <img src="https://cdn.jsdelivr.net/gh/aitji/QoF@sources/.github/img/showcase/powder-result.gif" alt="Top-down view: A player throws concrete powder into a water pool. After a short delay, the powder hardens into concrete, which the player then collects." width="1080">
 
 > **alt-message** Top-down view centered on a water pool with an allay floating nearby emitting soft light. The player walks in from the bottom-center and throws concrete powder into the pool. After a short delay the powder converts, and the player picks up the resulting concrete and walks off.
@@ -316,7 +324,7 @@ The cauldron's water color determines the dye. When enabled, nearby colors are m
 > **Notes**
 >
 > `#` represents any of the 16 supported dye colors\
-> \*Concrete powder will harden into concrete when dyed or cleaned.\
+> \*Concrete powder hardens into concrete when dyed or cleaned with cauldron hardening enabled.\
 > \*\*Shulkers, banners, and bundles are not supported due to their NBT data limitations.
 
 ### Composter+
@@ -331,10 +339,10 @@ Expands the composter to accept many more item types not supported in vanilla, i
 
 1. Player interaction with supported items triggers compost fill with a per-item success chance.
 2. On reaching level 7, a short delay passes before the composter becomes ready (level 8).
-3. Hoppers check for composting items on a configurable interval and process one item per check.
+3. Hoppers check for composting items periodically and process one item per check.
 
 > [!WARNING]
-> Enabling hopper integration **with many composters** and hoppers in a loaded area may affect performance. Tune the hopper interval setting *if needed.*
+> Enabling hopper integration **with many composters** and hoppers in a loaded area may affect performance. Choose **On** to keep the extra compostable items with hopper feeding off.
 
 <details>
   <summary><strong>Additional Compostable Items (QoF Only)</strong></summary>
@@ -454,6 +462,7 @@ Allows players to double-sneak to swap items between their mainhand and offhand.
 
 - $\color{#fff000}\textsf{Double sneak}$ within a time window to swap mainhand and offhand.
 - Block placed from the offhand will consume the offhand item stack.
+- **Offhand Block Placement** offers **Disabled**, **Torches Only** (default), and **All Blocks** (experimental).
 - Seeds held in the offhand can be planted directly this also $\color{#fff000}\textsf{integrates}$ with the Harvest module for auto-replanting priority.
 
 > [!NOTE]
@@ -466,8 +475,8 @@ Allows players to double-sneak to swap items between their mainhand and offhand.
 
 ### Unwaxed Sign
 
-Signs can now be $\color{#fff000}\textsf{unwaxed using an axe}$.
-Durability is consumed by default, but this can be configured in the in-game settings panel.
+Signs can now be $\color{#fff000}\textsf{unwaxed using an axe}$.\
+Durability is consumed by default, config the **Tool Durability** pack setting controls it.
 
 <img src="https://cdn.jsdelivr.net/gh/aitji/QoF@sources/.github/img/showcase/unwaxed.gif" alt="First-person view: A red-haired player (aitji) stands on the left, trying to wax a hanging sign labeled 'Bed room & Office.' Meanwhile, another first-person player (picker) tries to unwax the same sign. The GIF loops seamlessly." width="1080">
 
@@ -475,7 +484,7 @@ Durability is consumed by default, but this can be configured in the in-game set
 
 ### Carrying Container
 
-Allows players to pick up $\color{#fff000}\textsf{chests and other containers}$ while preserving their contents. Sneaking and interacting with a container picks it up. Placing the carried item puts the container back down with all items restored.
+Allows players to pick up $\color{#fff000}\textsf{chests and other containers}$ while preserving their contents. Sneak and interact with a container using an empty hand to pick it up. Placing the carried item puts the container back down with all items restored.
 
 <img src="https://cdn.jsdelivr.net/gh/aitji/QoF@sources/.github/img/showcase/chest-slownessdouble.gif" alt="Player picks up chest near sheep, walks slowly, places it into double chest formation" width="1080">
 
@@ -499,7 +508,7 @@ Any block with a `minecraft:inventory` component can be picked up. Common exampl
 | ------------- | ------------- | ------------ |
 | Chest         | yes           | yes          |
 | Trapped Chest | yes           | yes          |
-| Copper Chest  | yes           | yes`**`      |
+| Copper Chest  | yes           | yes          |
 | Barrel        | yes           | no           |
 | Hopper        | yes           | no           |
 | Dispenser     | yes           | no           |
@@ -514,24 +523,37 @@ Any block with a `minecraft:inventory` component can be picked up. Common exampl
 </div>
 
 > [!NOTE]
-> `*` For furnace items, the contents remain. However, the heat state is lost.\
-> `**` Copper chests currently have a bug in Minecraft vanilla where the oxidized state of copper affects the behavior of double chests.
+> `*` Furnaces, blast furnaces, and smokers must be unlit to pick them up.
 
 </details>
 
 ### Harvest
 
-Allows players to $\color{#fff000}\textsf{harvest fully grown crops}$ while holding any hoe. Seeds are automatically replanted after harvesting, and the hoe loses durability on each harvest to balance the automation. And **Cocoa Beans** are supported harvest them using an axe. Seeds placed in the **offhand** are prioritized for replanting over inventory seeds.
+Break fully grown crops with a hoe to $\color{#fff000}\textsf{harvest and replant them}$. An axe works on cocoa pods.\
+By default, replanting consumes a seed and harvesting costs tool durability. QoF checks the **offhand** first, then the harvest drops and your inventory.
 
 <p align="center">
   <img src="https://cdn.jsdelivr.net/gh/aitji/QoF@sources/.github/img/showcase/harvesting.gif" alt="Player harvesting wheat field with hoe" width="1080">
 </p>
 
-> **alt-message** First-person view. The player holds a hoe and interacts with a fully grown wheat crop. The wheat is harvested, the drops are collected, and a wheat seed is automatically replanted in the same spot.
+> **alt-message** First-person view. The player harvests mature wheat with a hoe, collects the drops, and a wheat seed is replanted in the same spot.
+
+### Farm Guard
+
+<!-- no gif -->
+
+Protects farmland from trampling when you land on them.\
+The default **Only Safe** mode protects them when you sneak `on a fall of up to eight blocks` or wear boots with Feather Falling. See [Farm Guard](https://qof.aitji.xyz/w/Farm_Guard).
+
+### Bone Meal+
+
+<!-- no gif -->
+
+Use bone meal on cactus, nether wart, vines, chorus plants, and mature melon and pumpkin stems. See [Bone Meal+](https://qof.aitji.xyz/w/Bone_Meal).
 
 ### Mob Loot+
 
-Adds drops to $\color{#fff000}\textsf{previously mobs without loot}$, making them more rewarding to farm.
+Adds drops to mobs that normally drop little or nothing. It follows the world's `doMobLoot` gamerule.
 
 <p align="center">
   <img src="https://cdn.jsdelivr.net/gh/aitji/QoF@sources/.github/img/showcase/mobloot.gif" alt="Mob Loot+ showcase banner" width="1080">
@@ -565,6 +587,10 @@ Adds drops to $\color{#fff000}\textsf{previously mobs without loot}$, making the
 > Looting enchantments can increase drop quantities\
 > Some mobs have a chance to drop nothing
 
+### Bat Trader
+
+Barter glow berries with bats for random items. Use the **Bat Barter** subpack to enable or disable trades. See the [trade table](https://qof.aitji.xyz/w/Bat_Trader).
+
 ### Recipe+
 
 Adds new $\color{#fff000}\textsf{crafting, smelting, and stonecutter}$ recipes for a more accessible way to obtain items.
@@ -574,14 +600,14 @@ Adds new $\color{#fff000}\textsf{crafting, smelting, and stonecutter}$ recipes f
 </p>
 
 > [!NOTE]
-> This may be `outdated`. You can find the most up-to-date information here: [w/Recipe](https://qof.aitji.xyz/w/Recipe)
+> For the current recipe lists, see [Recipe+](https://qof.aitji.xyz/w/Recipe).
 
 ## Configuration References
 
-All settings are accessible through the $\color{#fff000}\textsf{pack settings panel in-game}$. No manual file editing is required.
+Open QoF's settings from **Behavior Packs**
 
 <img src="https://cdn.jsdelivr.net/gh/aitji/QoF@sources/.github/img/setting.png" alt="QoF's how to enter settings pannels from version 1.5.1 'till today" width="1080">
-<img src="https://cdn.jsdelivr.net/gh/aitji/QoF@sources/.github/img/settings/v1.5.3.png" alt="QoF's settings pannels from version 1.5.3 'till today" width="1080">
+<img src="https://cdn.jsdelivr.net/gh/aitji/QoF@sources/.github/img/settings/v1.5.3.png" alt="QoF pack settings in v1.5.3" width="1080">
 
 ## Take a Look
 If you enjoyed this project, be sure to check out our other project:
@@ -615,12 +641,12 @@ Branding, media, and other protected materials are reserved under [COPYRIGHT.md]
 
 ```
   README INFO
-Version: v1.6.0
-Last updated: 18 Nov 2026
+Version: v1.7.1
+Last updated: 21 Dec 2026
 Has README Update: True
 
   PACK INFO
-Last Release: v1.6.0
-Last Pre-Release: v1.5.3
-Used Dependencies: ^2.10.0
+Last Release: v1.7.0
+Last Pre-Release: v1.7.1
+Used Dependencies: 2.10.0
 ```
