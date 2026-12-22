@@ -1,6 +1,6 @@
 import {
     type PlayerPlaceBlockAfterEvent, type PlayerBreakBlockBeforeEvent,
-    type Block, type Vector3, type Entity, type Player,
+    type Block, type Dimension, type Vector3, type Entity, type Player,
     type EntityRemoveAfterEvent,
     EntityComponentTypes, EquipmentSlot, system, world,
     LocationInUnloadedChunkError, LocationOutOfWorldBoundariesError,
@@ -12,6 +12,7 @@ export { light_updateView, forgetPlayerView } from "./view"
 import { cfg, clamp15, getItemLight, updateExtinguishedEffect, pickLight, isFrame, nb, shortId, isLightable, lightKind, ownsBlock, needVanilla, levelOf, hasChoNeig } from "./lib"
 import { lifecycle, queue, lightMap, frameSet, suppressedLocs, suppressUntil, blockKey, parseKey, frameDypId, SUPP_BREAK, light_removeSource, entityLights, writes, trackOwner, untrackOwner, sourceLease, type Entry, type Kind } from "./state"
 import { forget, toVanilla, restoreFromDYP, unchanged, writeLight, clsLight as clsLight } from "./storage"
+import { clearRecoveryAreas, hasActiveLight, recoverLightChunk } from "./recovery"
 export { isManagedLight, suppressLight, light_flush } from "./storage"
 export { light_removeSource } from "./state"
 
@@ -22,7 +23,10 @@ const {
     SKIP_RECHECK, PLUS, LIGHT_REDUCE_LINEAR, RESCAN_TICK, CLEAR_PLACEMENT
 } = cfg
 
-system.run(() => system.runJob(restoreFromDYP()))
+system.run(() => {
+    clearRecoveryAreas()
+    system.runJob(restoreFromDYP())
+})
 const putLight = (tick: number, block: Block, level: number, owner: string, lease: number) => {
     const key = blockKey(block)
     if ((CLEAR_PLACEMENT && isWatched(key)) || tick < (suppressedLocs.get(key) ?? 0)) return
@@ -91,19 +95,28 @@ const sowLight = (origin: Block | undefined, level: number, owner: string, heigh
     }
 }
 
-const freeze = (entry: Entry) => { entry.retry = system.currentTick + 20 }
+const freeze = (key: string, entry: Entry, unloadedDimension?: Dimension) => {
+    entry.retry = system.currentTick + 20
+    if (unloadedDimension && !hasActiveLight(entry)) void recoverLightChunk(unloadedDimension, key, entry)
+}
+
 const stepLight = (key: string, entry: Entry) => {
-    if (writes.has(key)) return
     if (system.currentTick < entry.retry) return
+    const write = writes.get(key)
+    if (write && (write.initial || hasActiveLight(entry))) return
+
+    let dim: Dimension | undefined
     try {
-        const dim = cache.getCachedDimension(entry.dim)
-        if (!dim) return freeze(entry)
+        dim = cache.getCachedDimension(entry.dim)
+        if (dim.id !== entry.dim) return freeze(key, entry)
 
-        let block: Block | undefined
-        try { block = dim.getBlock(entry) }
-        catch { return freeze(entry) }
+        if (write) {
+            if (!dim.isChunkLoaded(entry)) freeze(key, entry, dim)
+            return
+        }
 
-        if (!block) return freeze(entry)
+        const block = dim.getBlock(entry)
+        if (!block) return freeze(key, entry, dim)
         if (!ownsBlock(block, entry)) return forget(key)
 
         if (hasChoNeig(block)) {
@@ -144,8 +157,9 @@ const stepLight = (key: string, entry: Entry) => {
             } else writeLight(key, block, entry, entry.kind, next)
         }
     } catch (e) {
-        freeze(entry)
-        debug(`§7light update: ${e}`)
+        if (e instanceof LocationInUnloadedChunkError) return freeze(key, entry, dim)
+        freeze(key, entry)
+        if (!(e instanceof LocationOutOfWorldBoundariesError)) debug(`§7light update: ${e}`)
     }
 }
 

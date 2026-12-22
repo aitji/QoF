@@ -296,6 +296,18 @@ export const debug_startup = (event: StartupEvent) => {
         return { status: CustomCommandStatus.Success, message: 'yay' }
     })
 
+    // tick
+    reg.registerCommand({
+        name: `${PREFIX}tick`,
+        description: `query qof ticking area check`,
+        permissionLevel: CommandPermissionLevel.GameDirectors,
+        cheatsRequired: true
+    }, (origin) => {
+        const tick = world.tickingAreaManager
+        system.run(() => world.sendMessage(`§7Current qof's ticking area usage: ${tick.chunkCount}/${tick.maxChunkCount}:\n${tick.getAllTickingAreas().map((e, i) => `§8${i + 1}. §7${e.identifier} §6${e.dimension.id}, §c [${e.boundingBox.min.x}, ${e.boundingBox.min.y}, ${e.boundingBox.min.z}], §b[${e.boundingBox.max.x}, ${e.boundingBox.max.y}, ${e.boundingBox.max.z}]`)}`))
+        return { status: CustomCommandStatus.Success, message: 'yay' }
+    })
+
     // swing
     reg.registerCommand({
         name: `${PREFIX}swing`,

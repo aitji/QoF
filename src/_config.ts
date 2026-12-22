@@ -56,6 +56,9 @@ export const SETTINGS = Object.freeze({
         VANILLA_LIGHT: 'minecraft:light_block',
         RESCAN_TICK: 20,
         SKIP_RECHECK: 20,
+        LOAD_TIMEOUT: 100,
+        AREA_PREFIX: 'qof:dl_',
+        MAX_LOADING_CHUNKS: 2,
         GRAVITY: new Set([
             'minecraft:sand', 'minecraft:red_sand', 'minecraft:gravel',
             'minecraft:suspicious_sand', 'minecraft:suspicious_gravel',
