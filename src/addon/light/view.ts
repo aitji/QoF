@@ -1,6 +1,6 @@
 import type { Block, Player, Vector2, Vector3 } from "@minecraft/server"
 import { cache, clamp, disSqu, getHeld, neighbour, RUNTIME } from "../../lib"
-import { blockKey, lifecycle, lightMap, suppressUntil, writes } from "./state"
+import { blockKey, lifecycle, lightMap, suppressUntil } from "./state"
 import { clsLight, forget } from "./storage"
 
 const viewRay = { maxDistance: 6, includePassableBlocks: true }
@@ -22,8 +22,7 @@ export const invalidateNearbyViews = (block: Block) => {
 
 const clearTarget = (block: Block, key: string) => {
     const entry = lightMap.get(key)
-    if (!entry) return
-    if (!writes.get(key)?.initial) clsLight(block, entry)
+    clsLight(block, entry)
     forget(key)
 }
 

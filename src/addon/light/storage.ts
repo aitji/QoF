@@ -2,7 +2,7 @@ import { type Block, system, world } from "@minecraft/server"
 import { cache, debug, permOf, RUNTIME } from "../../lib"
 import { JOURNAL_PREFIX, type LightRecord } from "./journal"
 import { SEP, bKey, frameDypId, frameSet, blockKey, parseKey, record, lightMap, legacyKeys, journal, writes, lifecycle, suppressUntil, untrackOwner, SUPP_BREAK, type Entry, type Write } from "./state"
-import { clamp15, levelOf, ownsBlock, permFor, lightKind } from "./lib"
+import { clamp15, isQofLight, levelOf, ownsBlock, permFor, lightKind } from "./lib"
 const { LIGHT: { ENABLED, SKIP_RECHECK } } = RUNTIME
 
 export const unchanged = (write: Write) =>
@@ -23,6 +23,20 @@ export const forget = (key: string) => {
     const entry = lightMap.get(key)
     if (entry) for (const owner of entry.sources.keys()) untrackOwner(owner, key)
     lightMap.delete(key)
+}
+
+export const reclaimQofLight = (key: string, block: Block) => {
+    const level = levelOf(block)
+    const entry: Entry = lightMap.get(key) ?? {
+        ...parseKey(key), level, kind: 'qof', isWater: false, sources: new Map(), scan: 0, retry: 0
+    }
+    entry.kind = 'qof'
+    entry.placedLevel = level
+    entry.isWater ||= block.isWaterlogged
+    writes.delete(key)
+    lightMap.set(key, entry)
+    journal.set(entry, record(entry))
+    return entry
 }
 
 export const writeLight = (key: string, block: Block, entry: Entry, kind: Entry['kind'], level: number) => {
@@ -55,12 +69,15 @@ export const light_flush = () => {
     for (const [key, write] of writes) {
         const { entry } = write
         try {
-            const block = cache.getCachedDimension(entry.dim)?.getBlock(entry)
+            const dimension = cache.getCachedDimension(entry.dim)
+            if (dimension.id !== entry.dim) continue
+            const block = dimension.getBlock(entry)
             if (!block) continue
             write.block = block
 
             if (!unchanged(write)) {
-                forget(key)
+                if (isQofLight(block)) reclaimQofLight(key, block)
+                else forget(key)
                 continue
             }
 
@@ -124,13 +141,14 @@ export const light_flush = () => {
     }
 }
 
-export const clsLight = (block: Block, entry: Entry) => {
-    if (!ownsBlock(block, entry)) return
-    block.setPermutation(permOf(entry.isWater || block.isWaterlogged ? 'minecraft:water' : 'minecraft:air'))
+export const clsLight = (block: Block, entry?: Entry) => {
+    if (!isQofLight(block) && !(entry && ownsBlock(block, entry))) return
+    block.setPermutation(permOf(entry?.isWater || block.isWaterlogged ? 'minecraft:water' : 'minecraft:air'))
 }
 
 export const isManagedLight = (block?: Block) => {
     if (!block) return false
+    if (isQofLight(block)) return true
     const entry = lightMap.get(blockKey(block))
     return !!entry && ownsBlock(block, entry)
 }
@@ -138,7 +156,7 @@ export const suppressLight = (block: Block, clean: boolean) => {
     if (!ENABLED) return
     const key = blockKey(block)
     const entry = lightMap.get(key)
-    if (clean && entry) clsLight(block, entry)
+    if (clean) clsLight(block, entry)
 
     forget(key)
     suppressUntil(key, system.currentTick + SUPP_BREAK)
@@ -198,7 +216,7 @@ export function* restoreFromDYP() {
                         typeof data.isWater !== 'boolean'
                     ) continue
 
-                    if (!lightMap.has(key)) {
+                    if (lightMap.get(key)?.placedLevel === undefined) {
                         const entry: Entry = {
                             ...pos, kind: data.kind, level: data.level,
                             placedLevel: data.level, isWater: data.isWater,

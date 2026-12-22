@@ -5,13 +5,14 @@ import {
     EntityComponentTypes, EquipmentSlot, system, world,
     LocationInUnloadedChunkError, LocationOutOfWorldBoundariesError,
     GameMode,
+    StartupEvent,
 } from "@minecraft/server"
 import { cache, cursor, debug, getHeld, roundRobin, RUNTIME } from "../../lib"
 import { invalidateNearbyViews, isWatched } from "./view"
 export { light_updateView, forgetPlayerView } from "./view"
-import { cfg, clamp15, getItemLight, updateExtinguishedEffect, pickLight, isFrame, nb, shortId, isLightable, lightKind, ownsBlock, needVanilla, levelOf, hasChoNeig } from "./lib"
+import { cfg, clamp15, getItemLight, updateExtinguishedEffect, pickLight, isFrame, nb, shortId, isLightable, isQofLight, lightKind, ownsBlock, needVanilla, levelOf, hasChoNeig } from "./lib"
 import { lifecycle, queue, lightMap, frameSet, suppressedLocs, suppressUntil, blockKey, parseKey, frameDypId, SUPP_BREAK, light_removeSource, entityLights, writes, trackOwner, untrackOwner, sourceLease, type Entry, type Kind } from "./state"
-import { forget, toVanilla, restoreFromDYP, unchanged, writeLight, clsLight as clsLight } from "./storage"
+import { forget, reclaimQofLight, toVanilla, restoreFromDYP, unchanged, writeLight, clsLight } from "./storage"
 import { clearRecoveryAreas, hasActiveLight, recoverLightChunk } from "./recovery"
 export { isManagedLight, suppressLight, light_flush } from "./storage"
 export { light_removeSource } from "./state"
@@ -27,6 +28,15 @@ system.run(() => {
     clearRecoveryAreas()
     system.runJob(restoreFromDYP())
 })
+
+export const light_startup = ({ blockComponentRegistry }: StartupEvent) => {
+    blockComponentRegistry.registerCustomComponent('qof:recover_light', {
+        onTick({ block }) {
+            if (!lifecycle.restoring && !lightMap.has(blockKey(block))) clsLight(block)
+        }
+    })
+}
+
 const putLight = (tick: number, block: Block, level: number, owner: string, lease: number) => {
     const key = blockKey(block)
     if ((CLEAR_PLACEMENT && isWatched(key)) || tick < (suppressedLocs.get(key) ?? 0)) return
@@ -34,9 +44,12 @@ const putLight = (tick: number, block: Block, level: number, owner: string, leas
     let entry = lightMap.get(key)
     const q = writes.get(key)
 
-    if (entry && !ownsBlock(block, entry) && !(q && unchanged(q))) {
-        forget(key)
-        entry = undefined
+    if (!entry || !ownsBlock(block, entry)) {
+        if (isQofLight(block)) entry = reclaimQofLight(key, block)
+        else if (entry && !(q && unchanged(q))) {
+            forget(key)
+            entry = undefined
+        }
     }
 
     if (!entry) {
@@ -117,7 +130,10 @@ const stepLight = (key: string, entry: Entry) => {
 
         const block = dim.getBlock(entry)
         if (!block) return freeze(key, entry, dim)
-        if (!ownsBlock(block, entry)) return forget(key)
+        if (!ownsBlock(block, entry)) {
+            if (!isQofLight(block)) return forget(key)
+            reclaimQofLight(key, block)
+        }
 
         if (hasChoNeig(block)) {
             clsLight(block, entry)

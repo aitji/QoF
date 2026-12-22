@@ -7,7 +7,7 @@ const { LIGHT_BLOCK, VANILLA_LIGHT, GRAVITY, SIDES, PLUS_3D, LIGHT_WIKI: light, 
 const LEVEL = 'qof:light_level' as StateName
 
 export const clamp15 = (n: number) => clamp(n, 0, 15)
-const isQofLight = (b: Block) => b.typeId === LIGHT_BLOCK
+export const isQofLight = (b: Block) => b.typeId === LIGHT_BLOCK
 export const isLightable = (b: Block, liquid: boolean) => b.isAir || (liquid && b.typeId === 'minecraft:water' && b.permutation.getState('liquid_depth') === 0)
 export const isFrame = (b: Block) => b.typeId === 'minecraft:frame' || b.typeId === 'minecraft:glow_frame'
 export const shortId = (id: string) => id.split(':')[1]?.toLowerCase()
@@ -86,16 +86,11 @@ export const lightKind = (block: Block): Kind => {
     return 'qof'
 }
 
-export const ownsBlock = (block: Block, entry: Entry) => {
-    const wutKind = entry.kind === 'qof'
-        ? isQofLight(block)
-        : isVanillaLight(block)
-
-    return wutKind && (
-        entry.placedLevel === undefined ||
-        levelOf(block) === entry.placedLevel
-    )
-}
+export const ownsBlock = (block: Block, entry: Entry) => entry.placedLevel !== undefined && (
+    entry.kind === 'qof'
+        ? isQofLight(block) && levelOf(block) === entry.placedLevel
+        : block.typeId === `${VANILLA_LIGHT}_${entry.placedLevel}`
+)
 
 const HEAD_SUBMERSION = 0.25
 const isWaterBlock = (block?: Block) => !!block && (

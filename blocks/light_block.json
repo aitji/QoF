@@ -6,6 +6,8 @@
             "states": { "qof:light_level": [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15] }
         },
         "components": {
+            "minecraft:tick": { "interval_range": [80, 120] },
+            "qof:recover_light": {},
             "minecraft:collision_box": false,
             "minecraft:selection_box": false,
             "minecraft:loot": "loot_tables/empty.json",
@@ -23,7 +25,7 @@
             "minecraft:connection_rule": { "accepts_connections_from": "none" },
             "minecraft:destructible_by_explosion": { "explosion_resistance": 0 },
             "minecraft:destructible_by_mining": { "seconds_to_destroy": 0 },
-            "minecraft:display_name": "QoF Light Block",
+            "minecraft:display_name": "QoF Light",
             "minecraft:light_emission": 0,
             "minecraft:light_dampening": 0,
             "minecraft:precipitation_interactions": { "precipitation_behavior": "none" },

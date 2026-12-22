@@ -125,7 +125,7 @@ on(world.afterEvents.entityRemove, [
     [true, pickup.helper_entityRemove],
 ])
 on(world.afterEvents.playerPlaceBlock, [
-    [LIGHT.ENABLED, light.light_playerPlaceBlock],
+    [true, light.light_playerPlaceBlock],
     [LIGHT.ENABLED, light_patcher.light_playerPlaceBlock],
     [CARRIED_CHEST.ENABLED, chest.chest_playerPlaceBlock],
     [hopperComposter, composter.composter_playerPlaceBlock],
@@ -202,5 +202,8 @@ on(world.afterEvents.projectileHitEntity, [[WATER_CONCRETE.ENABLED, (d) => splas
 
 // core routes
 world.beforeEvents.entityItemPickup.subscribe(pickup.helper_entityItemPickup)
-system.beforeEvents.startup.subscribe(debug.debug_startup)
 system.afterEvents.scriptEventReceive.subscribe(debug.debug_scriptEventReceive)
+system.beforeEvents.startup.subscribe((data) => {
+    debug.debug_startup(data)
+    if (LIGHT.ENABLED) light.light_startup(data)
+})
