@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-24T04:58:44.935Z",
+  "fetchedAt": "2026-12-25T04:45:50.092Z",
   "screenshots": [
     {
       "id": 2099214,
@@ -278,7 +278,7 @@
   },
   "summary": "A Minecraft Bedrock achievement friendly addon that adds small vanilla-friendly features. Each module is configurable through the in-game pack settings panel.",
   "status": 4,
-  "downloadCount": 30505,
+  "downloadCount": 30520,
   "favoriteCount": 104,
   "isFeatured": false,
   "primaryCategoryId": 8830,
